@@ -1,2 +1,2 @@
-# dollarsplay-admin
-Private Secure Admin Panel for DollarsPlay - Manage Users, Coins, Withdrawals &amp; Analytics. Firebase Powered - StackOrbit Studio Internal Tool.
+# goldplay-admin
+Private Secure Admin Panel for GoldPlay - Manage Users, Coins, Withdrawals &amp; Analytics. Firebase Powered - StackOrbit Studio Internal Tool.

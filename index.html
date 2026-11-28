@@ -2,113 +2,62 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Panel - GoldPlay</title>
-<link rel="stylesheet" href="style.css">
+<title>GoldPlay Admin</title>
 <style>
-.admin-header{ background:#111827; color:white; padding:15px; display:flex; justify-content:space-between; align-items:center; }
-.stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.stat{ background:white; padding:15px; border-radius:14px; text-align:center; }
-.stat b{ font-size:22px; display:block; }
-table{ width:100%; font-size:13px; border-collapse:collapse; }
-th,td{ padding:8px; border-bottom:1px solid #E2E8F0; text-align:left; }
-.btn-approve{ background:#16A34A; color:white; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; }
-.btn-reject{ background:#DC2626; color:white; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; }
-.tab{ padding:10px; background:#E5E7EB; border-radius:10px; cursor:pointer; font-weight:700; font-size:13px; }
-.tab.active{ background:#2563EB; color:white; }
+body{ font-family:sans-serif; background:#0F172A; padding:20px; }
+.card{ background:white; padding:20px; border-radius:16px; max-width:400px; margin:40px auto; text-align:center; }
+input{ width:100%; padding:12px; margin:8px 0; border:1px solid #ddd; border-radius:10px; box-sizing:border-box; }
+button{ width:100%; padding:12px; background:#2563EB; color:white; border:none; border-radius:10px; font-weight:700; cursor:pointer; margin-top:8px; }
 </style>
 </head>
 <body>
 
-<!-- ADMIN LOGIN -->
-<div id="loginBox" class="card" style="margin-top:40px;">
-<h2>🔐 Admin Login</h2>
-<p style="font-size:13px;">Sirf Admin ke liye hai</p>
-<input id="adminUser" placeholder="Admin Username">
-<input id="adminPass" type="password" placeholder="Password">
-<button class="btn-green" onclick="adminLogin()">Login as Admin</button>
-<p id="loginError" style="color:red; font-size:13px; display:none;">Wrong Username / Password</p>
-<p style="font-size:12px; color:#64748B;">Demo: Username: admin | Password: admin123</p>
+<div id="loginBox" class="card">
+<h2>🔐 GoldPlay Admin</h2>
+<p style="font-size:13px;">Sirf Admin ke liye</p>
+<input id="adminEmail" placeholder="Admin Gmail">
+<input id="adminPass" type="password" placeholder="Admin Password">
+<button onclick="adminLogin()">Login</button>
+<p id="err" style="color:red; font-size:13px; display:none;">Wrong Gmail / Password</p>
+<p style="font-size:12px; color:#64748B;">Gmail: zaheerbinzia@gmail.com<br>Pehlha Password: GoldPlay@786Admin</p>
 </div>
 
-<!-- ADMIN DASHBOARD -->
-<div id="adminPanel" style="display:none;">
-
-<div class="admin-header">
-<span><b>GoldPlay Admin</b></span>
-<span onclick="location.href='index.html'" style="cursor:pointer; font-size:13px;">Logout</span>
-</div>
-
-<div class="card">
-<h3>Today Overview</h3>
-<div class="stat-grid">
-<div class="stat"><b>128</b><span>Total Users</span></div>
-<div class="stat"><b style="color:#16A34A;">12,450</b><span>Total Coins Given</span></div>
-<div class="stat"><b style="color:#F97316;">5</b><span>Pending Withdrawals</span></div>
-<div class="stat"><b style="color:#2563EB;">$45.20</b><span>Total Payout</span></div>
-</div>
-</div>
-
-<div class="card">
-<div style="display:flex; gap:8px;">
-<span class="tab active" onclick="showTab('users',this)">👥 Users</span>
-<span class="tab" onclick="showTab('withdraw',this)">💰 Withdrawals</span>
-<span class="tab" onclick="showTab('settings',this)">⚙️ Settings</span>
-</div>
-</div>
-
-<!-- USERS TAB -->
-<div id="tab-users" class="card">
-<h3>All Users</h3>
-<table>
-<tr><th>User</th><th>Coins</th><th>Referrals</th><th>Action</th></tr>
-<tr><td>user123@gmail.com</td><td>850</td><td>2 / 5</td><td><button class="btn-reject" onclick="alert('User Blocked')">Block</button></td></tr>
-<tr><td>ali@gmail.com</td><td>1200</td><td>5 / 5 ✅</td><td><button class="btn-reject" onclick="alert('User Blocked')">Block</button></td></tr>
-<tr><td>sara@gmail.com</td><td>300</td><td>0 / 5</td><td><button class="btn-reject" onclick="alert('User Blocked')">Block</button></td></tr>
-</table>
-</div>
-
-<!-- WITHDRAW TAB -->
-<div id="tab-withdraw" class="card" style="display:none;">
-<h3>Withdrawal Requests</h3>
-<table>
-<tr><th>User</th><th>Amount</th><th>Method</th><th>Action</th></tr>
-<tr><td>ali@gmail.com</td><td>1000 Coins ($10)</td><td>JazzCash<br>0300-1234567</td><td><button class="btn-approve" onclick="alert('Approved!')">Approve</button> <button class="btn-reject">Reject</button></td></tr>
-<tr><td>user123@gmail.com</td><td>2000 Coins ($20)</td><td>Easypaisa<br>0312-9876543</td><td><button class="btn-approve" onclick="alert('Approved!')">Approve</button> <button class="btn-reject">Reject</button></td></tr>
-</table>
-</div>
-
-<!-- SETTINGS TAB -->
-<div id="tab-settings" class="card" style="display:none;">
-<h3>App Settings</h3>
-<p style="font-size:13px; text-align:left;">Min Withdrawal Coins:</p>
-<input value="1000">
-<p style="font-size:13px; text-align:left;">Coins Per Game:</p>
-<input value="10">
-<p style="font-size:13px; text-align:left;">Referral Required:</p>
-<input value="5">
-<button class="btn-green" onclick="alert('Settings Saved!')">Save Settings</button>
-</div>
-
+<div id="panel" class="card" style="display:none;">
+<h2>Welcome Admin 👋</h2>
+<p>Total Users: 128</p>
+<p>Pending Withdrawals: 5</p>
+<p>Total Coins: 12,450</p>
+<hr>
+<h3>Change Password</h3>
+<input id="newPass" type="password" placeholder="Naya Password Likho">
+<button onclick="changePass()" style="background:#16A34A;">Password Change Karo</button>
+<button onclick="location.reload()">Logout</button>
 </div>
 
 <script>
+// Pehla Password
+if(!localStorage.getItem('adminPass')){
+  localStorage.setItem('adminPass', 'GoldPlay@786Admin');
+}
+
 function adminLogin(){
-  var u = document.getElementById('adminUser').value;
-  var p = document.getElementById('adminPass').value;
-  if(u=='admin' && p=='admin123'){
+  var email = document.getElementById('adminEmail').value;
+  var pass = document.getElementById('adminPass').value;
+  var savedPass = localStorage.getItem('adminPass');
+  // SIRF YE 1 GMAIL CHALEGI
+  if(email == 'zaheerbinzia@gmail.com' && pass == savedPass){
     document.getElementById('loginBox').style.display='none';
-    document.getElementById('adminPanel').style.display='block';
+    document.getElementById('panel').style.display='block';
   } else {
-    document.getElementById('loginError').style.display='block';
+    document.getElementById('err').style.display='block';
   }
 }
-function showTab(id, el){
-  document.getElementById('tab-users').style.display='none';
-  document.getElementById('tab-withdraw').style.display='none';
-  document.getElementById('tab-settings').style.display='none';
-  document.getElementById('tab-'+id).style.display='block';
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  el.classList.add('active');
+
+function changePass(){
+  var np = document.getElementById('newPass').value;
+  if(np.length < 6){ alert('Password kam se kam 6 lafz ka ho'); return; }
+  localStorage.setItem('adminPass', np);
+  alert('Password Change Hogaya! Ab naya Password yaad rakhna: ' + np);
 }
 </script>
 </body>

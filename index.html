@@ -1,114 +1,115 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DollarsPlay Admin - StackOrbit Studio</title>
+<title>Admin Panel - GoldPlay</title>
+<link rel="stylesheet" href="style.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
-body{background:#0a0a0a;color:#fff}
-header{padding:15px 3%;background:#111;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #222}
-.logo{color:#FFD700;font-weight:bold;font-size:18px}
-.tag{background:#FFD700;color:#000;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:bold}
-.login-box{max-width:380px;margin:80px auto;background:#151515;padding:28px;border-radius:20px;border:1px solid #222;text-align:center}
-input{width:100%;padding:12px;margin:8px 0;background:#000;border:1px solid #333;color:#fff;border-radius:10px}
-.btn{width:100%;padding:12px;background:#FFD700;color:#000;border:none;border-radius:10px;font-weight:bold;cursor:pointer}
-.nav{display:flex;gap:8px;padding:15px 3%;background:#111;overflow-x:auto}
-.nav b{padding:8px 16px;background:#151515;border:1px solid #222;border-radius:20px;font-size:13px;cursor:pointer;white-space:nowrap}
-.nav b.active{background:#FFD700;color:#000}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:15px 3%}
-.card{background:#151515;padding:16px;border-radius:14px;border:1px solid #222}
-.card h3{color:#888;font-size:11px}
-.card h2{margin-top:6px;font-size:22px;color:#FFD700}
-.table-box{margin:15px 3%;background:#151515;border-radius:14px;border:1px solid #222;overflow:hidden}
-.table-head{padding:14px;background:#111;font-weight:bold;font-size:14px}
-.row{display:flex;justify-content:space-between;padding:12px 14px;border-top:1px solid #222;font-size:13px}
-.row span:last-child{color:#888}
-.status{padding:3px 8px;border-radius:10px;font-size:11px}
-.pending{background:#333;color:#FFD700}
-.approved{background:#003300;color:#0f0}
+.admin-header{ background:#111827; color:white; padding:15px; display:flex; justify-content:space-between; align-items:center; }
+.stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.stat{ background:white; padding:15px; border-radius:14px; text-align:center; }
+.stat b{ font-size:22px; display:block; }
+table{ width:100%; font-size:13px; border-collapse:collapse; }
+th,td{ padding:8px; border-bottom:1px solid #E2E8F0; text-align:left; }
+.btn-approve{ background:#16A34A; color:white; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; }
+.btn-reject{ background:#DC2626; color:white; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; }
+.tab{ padding:10px; background:#E5E7EB; border-radius:10px; cursor:pointer; font-weight:700; font-size:13px; }
+.tab.active{ background:#2563EB; color:white; }
 </style>
 </head>
 <body>
-<header>
-<div class="logo">💰 DollarsPlay Admin</div>
-<div class="tag">StackOrbit Studio Internal</div>
-</header>
 
-<div id="login" class="login-box">
-<h2>Admin Login</h2>
-<p style="color:#888;margin:8px 0;font-size:13px">Secure Access Only</p>
-<input type="email" id="email" placeholder="Admin Email">
-<input type="password" id="pass" placeholder="Password">
-<button class="btn" onclick="showDash()">Login to Dashboard</button>
-<p style="margin-top:12px;color:#444;font-size:11px">Internal Tool - StackOrbit Studio</p>
+<!-- ADMIN LOGIN -->
+<div id="loginBox" class="card" style="margin-top:40px;">
+<h2>🔐 Admin Login</h2>
+<p style="font-size:13px;">Sirf Admin ke liye hai</p>
+<input id="adminUser" placeholder="Admin Username">
+<input id="adminPass" type="password" placeholder="Password">
+<button class="btn-green" onclick="adminLogin()">Login as Admin</button>
+<p id="loginError" style="color:red; font-size:13px; display:none;">Wrong Username / Password</p>
+<p style="font-size:12px; color:#64748B;">Demo: Username: admin | Password: admin123</p>
 </div>
 
-<div id="dash" style="display:none">
-<div class="nav">
-<b class="active" onclick="tab(0)">📊 Dashboard</b>
-<b onclick="tab(1)">👥 Users</b>
-<b onclick="tab(2)">💵 Withdrawals</b>
-<b onclick="tab(3)">⚙️ Settings</b>
+<!-- ADMIN DASHBOARD -->
+<div id="adminPanel" style="display:none;">
+
+<div class="admin-header">
+<span><b>GoldPlay Admin</b></span>
+<span onclick="location.href='index.html'" style="cursor:pointer; font-size:13px;">Logout</span>
 </div>
 
-<div id="t0">
-<div class="stats">
-<div class="card"><h3>TOTAL USERS</h3><h2>1,247</h2></div>
-<div class="card"><h3>ACTIVE TODAY</h3><h2>342</h2></div>
-<div class="card"><h3>PENDING REWARDS</h3><h2>12</h2></div>
-<div class="card"><h3>TOTAL POINTS</h3><h2>89.5K</h2></div>
-</div>
-<div class="table-box"><div class="table-head">Recent Activity</div>
-<div class="row"><span>User #1247 Joined</span><span>2 min ago</span></div>
-<div class="row"><span>Points Redeemed: 500</span><span>5 min ago</span></div>
-<div class="row"><span>New Challenge Completed</span><span>12 min ago</span></div>
+<div class="card">
+<h3>Today Overview</h3>
+<div class="stat-grid">
+<div class="stat"><b>128</b><span>Total Users</span></div>
+<div class="stat"><b style="color:#16A34A;">12,450</b><span>Total Coins Given</span></div>
+<div class="stat"><b style="color:#F97316;">5</b><span>Pending Withdrawals</span></div>
+<div class="stat"><b style="color:#2563EB;">$45.20</b><span>Total Payout</span></div>
 </div>
 </div>
 
-<div id="t1" style="display:none">
-<div class="table-box"><div class="table-head">Users Management (Demo)</div>
-<div class="row"><span>user123@gmail.com - 1250 pts</span><span class="status approved">Active</span></div>
-<div class="row"><span>player_01@gmail.com - 890 pts</span><span class="status approved">Active</span></div>
-<div class="row"><span>testuser@gmail.com - 150 pts</span><span class="status pending">New</span></div>
+<div class="card">
+<div style="display:flex; gap:8px;">
+<span class="tab active" onclick="showTab('users',this)">👥 Users</span>
+<span class="tab" onclick="showTab('withdraw',this)">💰 Withdrawals</span>
+<span class="tab" onclick="showTab('settings',this)">⚙️ Settings</span>
 </div>
 </div>
 
-<div id="t2" style="display:none">
-<div class="table-box"><div class="table-head">Withdrawal Requests (Demo)</div>
-<div class="row"><span>user123 - 1000 pts = $2</span><span class="status pending">Pending</span></div>
-<div class="row"><span>player_01 - 2500 pts = $5</span><span class="status approved">Approved</span></div>
-</div>
+<!-- USERS TAB -->
+<div id="tab-users" class="card">
+<h3>All Users</h3>
+<table>
+<tr><th>User</th><th>Coins</th><th>Referrals</th><th>Action</th></tr>
+<tr><td>user123@gmail.com</td><td>850</td><td>2 / 5</td><td><button class="btn-reject" onclick="alert('User Blocked')">Block</button></td></tr>
+<tr><td>ali@gmail.com</td><td>1200</td><td>5 / 5 ✅</td><td><button class="btn-reject" onclick="alert('User Blocked')">Block</button></td></tr>
+<tr><td>sara@gmail.com</td><td>300</td><td>0 / 5</td><td><button class="btn-reject" onclick="alert('User Blocked')">Block</button></td></tr>
+</table>
 </div>
 
-<div id="t3" style="display:none">
-<div class="table-box"><div class="table-head">System Settings</div>
-<div class="row"><span>App Status</span><span style="color:#0f0">● Live</span></div>
-<div class="row"><span>Server Region</span><span>Worldwide</span></div>
-<div class="row"><span>Admin Email</span><span>stackorbit.studio@gmail.com</span></div>
+<!-- WITHDRAW TAB -->
+<div id="tab-withdraw" class="card" style="display:none;">
+<h3>Withdrawal Requests</h3>
+<table>
+<tr><th>User</th><th>Amount</th><th>Method</th><th>Action</th></tr>
+<tr><td>ali@gmail.com</td><td>1000 Coins ($10)</td><td>JazzCash<br>0300-1234567</td><td><button class="btn-approve" onclick="alert('Approved!')">Approve</button> <button class="btn-reject">Reject</button></td></tr>
+<tr><td>user123@gmail.com</td><td>2000 Coins ($20)</td><td>Easypaisa<br>0312-9876543</td><td><button class="btn-approve" onclick="alert('Approved!')">Approve</button> <button class="btn-reject">Reject</button></td></tr>
+</table>
 </div>
+
+<!-- SETTINGS TAB -->
+<div id="tab-settings" class="card" style="display:none;">
+<h3>App Settings</h3>
+<p style="font-size:13px; text-align:left;">Min Withdrawal Coins:</p>
+<input value="1000">
+<p style="font-size:13px; text-align:left;">Coins Per Game:</p>
+<input value="10">
+<p style="font-size:13px; text-align:left;">Referral Required:</p>
+<input value="5">
+<button class="btn-green" onclick="alert('Settings Saved!')">Save Settings</button>
 </div>
 
 </div>
 
 <script>
-function showDash(){
-let e=document.getElementById('email').value;
-let p=document.getElementById('pass').value;
-if(e && p){
-document.getElementById('login').style.display='none';
-document.getElementById('dash').style.display='block';
-}else{alert('Enter Email & Password');}
+function adminLogin(){
+  var u = document.getElementById('adminUser').value;
+  var p = document.getElementById('adminPass').value;
+  if(u=='admin' && p=='admin123'){
+    document.getElementById('loginBox').style.display='none';
+    document.getElementById('adminPanel').style.display='block';
+  } else {
+    document.getElementById('loginError').style.display='block';
+  }
 }
-function tab(n){
-document.getElementById('t0').style.display=n==0?'block':'none';
-document.getElementById('t1').style.display=n==1?'block':'none';
-document.getElementById('t2').style.display=n==2?'block':'none';
-document.getElementById('t3').style.display=n==3?'block':'none';
-let bs=document.querySelectorAll('.nav b');
-bs.forEach(b=>b.classList.remove('active'));
-bs[n].classList.add('active');
+function showTab(id, el){
+  document.getElementById('tab-users').style.display='none';
+  document.getElementById('tab-withdraw').style.display='none';
+  document.getElementById('tab-settings').style.display='none';
+  document.getElementById('tab-'+id).style.display='block';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
 }
 </script>
 </body>
-  </html>
+</html>

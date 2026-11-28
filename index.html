@@ -4,58 +4,108 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GoldPlay Admin</title>
 <style>
-body{ font-family:sans-serif; background:#0F172A; padding:20px; }
-.card{ background:white; padding:20px; border-radius:16px; max-width:400px; margin:40px auto; text-align:center; }
-input{ width:100%; padding:12px; margin:8px 0; border:1px solid #ddd; border-radius:10px; box-sizing:border-box; }
-button{ width:100%; padding:12px; background:#2563EB; color:white; border:none; border-radius:10px; font-weight:700; cursor:pointer; margin-top:8px; }
+body{font-family:sans-serif;background:#0F172A;margin:0;padding:15px;color:#0F172A}
+.card{background:#fff;padding:18px;border-radius:16px;max-width:480px;margin:15px auto}
+input{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:10px;box-sizing:border-box}
+button{padding:10px 14px;border:none;border-radius:10px;font-weight:700;cursor:pointer}
+.btn-blue{background:#2563EB;color:#fff;width:100%;padding:12px}
+.btn-green{background:#16A34A;color:#fff}
+.btn-red{background:#DC2626;color:#fff}
+.tabs{display:flex;gap:8px;overflow:auto;margin:10px 0}
+.tabs button{background:#E2E8F0;color:#0F172A;white-space:nowrap}
+.tabs button.active{background:#2563EB;color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;background:#F1F5F9;padding:12px;border-radius:12px;margin:8px 0}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat div{background:#F8FAFC;padding:14px;border-radius:12px;text-align:center}
+.stat b{font-size:22px}
+.hidden{display:none}
 </style>
 </head>
 <body>
 
+<!-- LOGIN -->
 <div id="loginBox" class="card">
-<h2>GoldPlay Admin</h2>
-<p style="font-size:13px;">Admin Only</p>
+<h2 style="text-align:center">GoldPlay Admin</h2>
+<p style="text-align:center;font-size:13px">Admin Only</p>
 <input id="adminEmail" placeholder="Admin Email">
 <input id="adminPass" type="password" placeholder="Admin Password">
-<button onclick="adminLogin()">Login</button>
-<p id="err" style="color:red; font-size:13px; display:none;">Wrong Email / Password</p>
+<button class="btn-blue" onclick="adminLogin()">Login</button>
+<p id="err" style="color:red;font-size:13px;display:none;text-align:center">Wrong Email / Password</p>
 </div>
 
-<div id="panel" class="card" style="display:none;">
+<!-- PANEL -->
+<div id="panel" class="hidden">
+<div class="card" style="text-align:center">
 <h2>Welcome Admin</h2>
-<p>Total Users: 128</p>
-<p>Pending Withdrawals: 5</p>
-<p>Total Coins: 12,450</p>
-<hr>
-<h3>Change Password</h3>
+<p>zaheerbinzia@gmail.com</p>
+<div class="tabs">
+<button class="active" onclick="showTab('dash',this)">Dashboard</button>
+<button onclick="showTab('users',this)">Users</button>
+<button onclick="showTab('withdraw',this)">Withdrawals</button>
+<button onclick="showTab('settings',this)">Settings</button>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="tab-dash" class="card">
+<h3>Dashboard</h3>
+<div class="stat">
+<div><b>128</b><br>Total Users</div>
+<div><b>12,450</b><br>Total Coins</div>
+<div><b>5</b><br>Pending Withdrawals</div>
+<div><b>$245</b><br>Total Payout</div>
+</div>
+</div>
+
+<!-- USERS -->
+<div id="tab-users" class="card hidden">
+<h3>Users List</h3>
+<div class="row"><span><b>user1@gmail.com</b><br>Coins: 500</span><button class="btn-red" onclick="this.innerText='Blocked'">Block</button></div>
+<div class="row"><span><b>user2@gmail.com</b><br>Coins: 1200</span><button class="btn-red" onclick="this.innerText='Blocked'">Block</button></div>
+<div class="row"><span><b>user3@gmail.com</b><br>Coins: 300</span><button class="btn-red" onclick="this.innerText='Blocked'">Block</button></div>
+<p style="font-size:12px;color:#64748B">Note: Real users will appear here after Firebase setup.</p>
+</div>
+
+<!-- WITHDRAWALS -->
+<div id="tab-withdraw" class="card hidden">
+<h3>Pending Withdrawals</h3>
+<div class="row"><span><b>user1@gmail.com</b><br>$10 - JazzCash</span><span><button class="btn-green" onclick="this.parentElement.parentElement.remove()">Approve</button> <button class="btn-red" onclick="this.parentElement.parentElement.remove()">Reject</button></span></div>
+<div class="row"><span><b>user2@gmail.com</b><br>$25 - Easypaisa</span><span><button class="btn-green" onclick="this.parentElement.parentElement.remove()">Approve</button> <button class="btn-red" onclick="this.parentElement.parentElement.remove()">Reject</button></span></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="tab-settings" class="card hidden">
+<h3>Settings</h3>
+<p>Admin Email: zaheerbinzia@gmail.com</p>
 <input id="newPass" type="password" placeholder="Enter New Password">
-<button onclick="changePass()" style="background:#16A34A;">Update Password</button>
-<button onclick="location.reload()">Logout</button>
+<button class="btn-green" style="width:100%;padding:12px" onclick="changePass()">Update Password</button>
+<br><br>
+<button class="btn-blue" onclick="location.reload()">Logout</button>
+</div>
 </div>
 
 <script>
-if(!localStorage.getItem('adminPass')){
-  localStorage.setItem('adminPass', 'GoldPlay@786Admin');
-}
-
+if(!localStorage.getItem('adminPass')){ localStorage.setItem('adminPass','GoldPlay@786Admin'); }
 function adminLogin(){
-  var email = document.getElementById('adminEmail').value;
-  var pass = document.getElementById('adminPass').value;
-  var savedPass = localStorage.getItem('adminPass');
-  if(email == 'zaheerbinzia@gmail.com' && pass == savedPass){
+  var email=document.getElementById('adminEmail').value;
+  var pass=document.getElementById('adminPass').value;
+  if(email=='zaheerbinzia@gmail.com' && pass==localStorage.getItem('adminPass')){
     document.getElementById('loginBox').style.display='none';
-    document.getElementById('panel').style.display='block';
-  } else {
-    document.getElementById('err').style.display='block';
-  }
+    document.getElementById('panel').classList.remove('hidden');
+  } else { document.getElementById('err').style.display='block'; }
 }
-
+function showTab(id,btn){
+  document.querySelectorAll('[id^="tab-"]').forEach(e=>e.classList.add('hidden'));
+  document.getElementById('tab-'+id).classList.remove('hidden');
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
 function changePass(){
-  var np = document.getElementById('newPass').value;
-  if(np.length < 6){ alert('Password must be at least 6 characters'); return; }
-  localStorage.setItem('adminPass', np);
+  var np=document.getElementById('newPass').value;
+  if(np.length<6){ alert('Password must be at least 6 characters'); return; }
+  localStorage.setItem('adminPass',np);
   alert('Password Updated Successfully');
 }
 </script>
 </body>
-</html>
+  </html>

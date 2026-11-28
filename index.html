@@ -2,110 +2,119 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GoldPlay Admin</title>
+<title>GoldPlay Admin Panel</title>
 <style>
-body{font-family:sans-serif;background:#0F172A;margin:0;padding:15px;color:#0F172A}
-.card{background:#fff;padding:18px;border-radius:16px;max-width:480px;margin:15px auto}
-input{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:10px;box-sizing:border-box}
-button{padding:10px 14px;border:none;border-radius:10px;font-weight:700;cursor:pointer}
-.btn-blue{background:#2563EB;color:#fff;width:100%;padding:12px}
-.btn-green{background:#16A34A;color:#fff}
-.btn-red{background:#DC2626;color:#fff}
-.tabs{display:flex;gap:8px;overflow:auto;margin:10px 0}
-.tabs button{background:#E2E8F0;color:#0F172A;white-space:nowrap}
-.tabs button.active{background:#2563EB;color:#fff}
-.row{display:flex;justify-content:space-between;align-items:center;background:#F1F5F9;padding:12px;border-radius:12px;margin:8px 0}
-.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat div{background:#F8FAFC;padding:14px;border-radius:12px;text-align:center}
-.stat b{font-size:22px}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0F172A;color:#0F172A}
+a{color:inherit;text-decoration:none}
+.topbar{background:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.logo{font-weight:900;font-size:18px} .logo span{color:#F59E0B}
+.badge{background:#FEF3C7;color:#92400E;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.layout{display:flex;max-width:1100px;margin:0 auto;gap:16px;padding:16px}
+.sidebar{background:#fff;border-radius:16px;padding:12px;width:220px;height:fit-content;position:sticky;top:70px}
+.sidebar button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;background:transparent;border-radius:10px;font-weight:700;cursor:pointer;margin:2px 0}
+.sidebar button.active{background:#0F172A;color:#fff}
+.main{flex:1;min-width:0}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{border:1px solid #E2E8F0;border-radius:14px;padding:14px}
+.stat small{color:#64748B} .stat b{font-size:24px;display:block;margin-top:4px} .green{color:#16A34A} .red{color:#DC2626} .orange{color:#EA580C}
+input,select{width:100%;padding:11px;border:1px solid #E2E8F0;border-radius:10px;margin:6px 0}
+.btn{padding:9px 14px;border:0;border-radius:10px;font-weight:700;cursor:pointer}
+.btn-dark{background:#0F172A;color:#fff} .btn-green{background:#16A34A;color:#fff} .btn-red{background:#FEE2E2;color:#DC2626} .btn-grey{background:#F1F5F9}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #F1F5F9}
+.row:last-child{border:0}
+.avatar{width:40px;height:40px;border-radius:50%;background:#FEF3C7;display:flex;align-items:center;justify-content:center;font-weight:900}
+.pill{padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800}
+.pill-pending{background:#FEF3C7;color:#92400E} .pill-approved{background:#DCFCE7;color:#166534} .pill-rejected{background:#FEE2E2;color:#991B1B}
+.toggle{width:46px;height:26px;background:#CBD5E1;border-radius:20px;position:relative;cursor:pointer} .toggle:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s} .toggle.on{background:#16A34A} .toggle.on:after{left:23px}
 .hidden{display:none}
+@media(max-width:800px){.layout{flex-direction:column}.sidebar{width:100%;position:static;display:flex;overflow:auto}.sidebar button{white-space:nowrap;width:auto}.grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 
 <!-- LOGIN -->
-<div id="loginBox" class="card">
-<h2 style="text-align:center">GoldPlay Admin</h2>
-<p style="text-align:center;font-size:13px">Admin Only</p>
-<input id="adminEmail" placeholder="Admin Email">
-<input id="adminPass" type="password" placeholder="Admin Password">
-<button class="btn-blue" onclick="adminLogin()">Login</button>
-<p id="err" style="color:red;font-size:13px;display:none;text-align:center">Wrong Email / Password</p>
+<div id="loginBox" style="max-width:400px;margin:60px auto;background:#fff;padding:24px;border-radius:18px">
+<h2 style="text-align:center">GoldPlay Admin</h2><p style="text-align:center;color:#64748B;font-size:13px">Admin Only - Secure Login</p>
+<input id="adminEmail" placeholder="Admin Email"><input id="adminPass" type="password" placeholder="Admin Password">
+<button class="btn btn-dark" style="width:100%;padding:12px" onclick="adminLogin()">Login to Dashboard</button>
+<p id="err" style="color:red;display:none;text-align:center;font-size:13px">Wrong Email / Password</p>
 </div>
 
-<!-- PANEL -->
-<div id="panel" class="hidden">
-<div class="card" style="text-align:center">
-<h2>Welcome Admin</h2>
-<p>zaheerbinzia@gmail.com</p>
-<div class="tabs">
-<button class="active" onclick="showTab('dash',this)">Dashboard</button>
-<button onclick="showTab('users',this)">Users</button>
-<button onclick="showTab('withdraw',this)">Withdrawals</button>
-<button onclick="showTab('settings',this)">Settings</button>
-</div>
+<!-- APP -->
+<div id="app" class="hidden">
+<div class="topbar"><div class="logo">GOLD<span>PLAY</span> ADMIN</div><div><span class="badge">LIVE</span> <button class="btn btn-grey" onclick="location.reload()">Logout</button></div></div>
+
+<div class="layout">
+<div class="sidebar">
+<button class="active" onclick="show('dash',this)">Dashboard</button>
+<button onclick="show('users',this)">Users Management</button>
+<button onclick="show('withdraw',this)">Withdrawals</button>
+<button onclick="show('games',this)">Games Control</button>
+<button onclick="show('trans',this)">Transactions</button>
+<button onclick="show('settings',this)">Settings</button>
 </div>
 
+<div class="main">
 <!-- DASHBOARD -->
-<div id="tab-dash" class="card">
-<h3>Dashboard</h3>
-<div class="stat">
-<div><b>128</b><br>Total Users</div>
-<div><b>12,450</b><br>Total Coins</div>
-<div><b>5</b><br>Pending Withdrawals</div>
-<div><b>$245</b><br>Total Payout</div>
-</div>
-</div>
+<div id="page-dash">
+<div class="card"><h3 style="margin:0">Overview</h3><p style="color:#64748B;font-size:13px">Today's Performance</p>
+<div class="grid">
+<div class="stat"><small>Total Users</small><b>1,248</b><span class="green">+42 Today</span></div>
+<div class="stat"><small>Total Coins in System</small><b>84,520</b><span>Coins</span></div>
+<div class="stat"><small>Pending Withdrawals</small><b class="orange">12</b><span>Need Action</span></div>
+<div class="stat"><small>Total Payout</small><b>$1,240</b><span class="green">All Time</span></div>
+</div></div>
+<div class="card"><h3>Recent Activity</h3>
+<div class="row"><span><b>New User Joined</b><br><small>ahmed@gmail.com</small></span><span>2 min ago</span></div>
+<div class="row"><span><b>Withdrawal Request</b><br><small>$10 - JazzCash</small></span><span class="pill pill-pending">Pending</span></div>
+<div class="row"><span><b>Game Played</b><br><small>Lucky Spin - User Won 50 Coins</small></span><span>10 min ago</span></div>
+</div></div>
 
 <!-- USERS -->
-<div id="tab-users" class="card hidden">
-<h3>Users List</h3>
-<div class="row"><span><b>user1@gmail.com</b><br>Coins: 500</span><button class="btn-red" onclick="this.innerText='Blocked'">Block</button></div>
-<div class="row"><span><b>user2@gmail.com</b><br>Coins: 1200</span><button class="btn-red" onclick="this.innerText='Blocked'">Block</button></div>
-<div class="row"><span><b>user3@gmail.com</b><br>Coins: 300</span><button class="btn-red" onclick="this.innerText='Blocked'">Block</button></div>
-<p style="font-size:12px;color:#64748B">Note: Real users will appear here after Firebase setup.</p>
-</div>
+<div id="page-users" class="hidden">
+<div class="card"><h3>Users Management</h3><input placeholder="Search by Email / Name..."><select><option>All Users</option><option>Active Users</option><option>Blocked Users</option></select>
+<div class="row"><div style="display:flex;gap:10px;align-items:center"><div class="avatar">A</div><div><b>ahmed@gmail.com</b><br><small>Coins: 2,500 | Joined: 20 Nov</small></div></div><div><button class="btn btn-grey">View</button> <button class="btn btn-red">Block</button></div></div>
+<div class="row"><div style="display:flex;gap:10px;align-items:center"><div class="avatar">S</div><div><b>sara@gmail.com</b><br><small>Coins: 1,200 | Joined: 22 Nov</small></div></div><div><button class="btn btn-grey">View</button> <button class="btn btn-red">Block</button></div></div>
+<div class="row"><div style="display:flex;gap:10px;align-items:center"><div class="avatar">B</div><div><b>bilal@gmail.com</b><br><small>Coins: 800 | Joined: 25 Nov</small></div></div><div><button class="btn btn-grey">View</button> <button class="btn btn-red">Block</button></div></div>
+</div></div>
 
 <!-- WITHDRAWALS -->
-<div id="tab-withdraw" class="card hidden">
-<h3>Pending Withdrawals</h3>
-<div class="row"><span><b>user1@gmail.com</b><br>$10 - JazzCash</span><span><button class="btn-green" onclick="this.parentElement.parentElement.remove()">Approve</button> <button class="btn-red" onclick="this.parentElement.parentElement.remove()">Reject</button></span></div>
-<div class="row"><span><b>user2@gmail.com</b><br>$25 - Easypaisa</span><span><button class="btn-green" onclick="this.parentElement.parentElement.remove()">Approve</button> <button class="btn-red" onclick="this.parentElement.parentElement.remove()">Reject</button></span></div>
-</div>
+<div id="page-withdraw" class="hidden">
+<div class="card"><h3>Withdrawals</h3><div style="display:flex;gap:8px"><button class="btn btn-dark">Pending (12)</button><button class="btn btn-grey">Approved</button><button class="btn btn-grey">Rejected</button></div>
+<div class="row"><div><b>ahmed@gmail.com</b><br><small>$25 - JazzCash - 0300-1234567</small></div><div><button class="btn btn-green">Approve</button> <button class="btn btn-red">Reject</button></div></div>
+<div class="row"><div><b>sara@gmail.com</b><br><small>$10 - Easypaisa - 0312-7654321</small></div><div><button class="btn btn-green">Approve</button> <button class="btn btn-red">Reject</button></div></div>
+</div></div>
+
+<!-- GAMES -->
+<div id="page-games" class="hidden">
+<div class="card"><h3>Games Control</h3><p style="color:#64748B;font-size:13px">Turn Games ON / OFF for Users</p>
+<div class="row"><span><b>Lucky Spin</b><br><small>Reward: 10-100 Coins</small></span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+<div class="row"><span><b>Daily Quiz</b><br><small>Reward: 50 Coins</small></span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+<div class="row"><span><b>Scratch Card</b><br><small>Reward: 5-200 Coins</small></span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+<div class="row"><span><b>Refer & Earn</b><br><small>Reward: 100 Coins</small></span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+</div></div>
+
+<!-- TRANSACTIONS -->
+<div id="page-trans" class="hidden">
+<div class="card"><h3>All Transactions</h3>
+<div class="row"><span><b>+50 Coins</b><br><small>Lucky Spin - ahmed@gmail.com</small></span><span class="green">+50</span></div>
+<div class="row"><span><b>-1000 Coins</b><br><small>Withdrawal - $10 - sara@gmail.com</small></span><span class="red">-1000</span></div>
+<div class="row"><span><b>+100 Coins</b><br><small>Referral Bonus - bilal@gmail.com</small></span><span class="green">+100</span></div>
+</div></div>
 
 <!-- SETTINGS -->
-<div id="tab-settings" class="card hidden">
-<h3>Settings</h3>
-<p>Admin Email: zaheerbinzia@gmail.com</p>
-<input id="newPass" type="password" placeholder="Enter New Password">
-<button class="btn-green" style="width:100%;padding:12px" onclick="changePass()">Update Password</button>
-<br><br>
-<button class="btn-blue" onclick="location.reload()">Logout</button>
-</div>
+<div id="page-settings" class="hidden">
+<div class="card"><h3>Admin Settings</h3><p>Admin Email: <b>zaheerbinzia@gmail.com</b></p><p style="color:#64748B;font-size:13px">Change Password</p><input id="newPass" type="password" placeholder="Enter New Password"><button class="btn btn-dark" style="width:100%;padding:12px" onclick="changePass()">Update Password</button><hr><p>App Settings</p><label>Min Withdrawal Coins</label><input value="1000"><label>Coin Rate (1000 Coins = $)</label><input value="10"><button class="btn btn-green" style="width:100%;padding:12px">Save Settings</button></div>
 </div>
 
+</div></div></div>
+
 <script>
-if(!localStorage.getItem('adminPass')){ localStorage.setItem('adminPass','GoldPlay@786Admin'); }
-function adminLogin(){
-  var email=document.getElementById('adminEmail').value;
-  var pass=document.getElementById('adminPass').value;
-  if(email=='zaheerbinzia@gmail.com' && pass==localStorage.getItem('adminPass')){
-    document.getElementById('loginBox').style.display='none';
-    document.getElementById('panel').classList.remove('hidden');
-  } else { document.getElementById('err').style.display='block'; }
-}
-function showTab(id,btn){
-  document.querySelectorAll('[id^="tab-"]').forEach(e=>e.classList.add('hidden'));
-  document.getElementById('tab-'+id).classList.remove('hidden');
-  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-}
-function changePass(){
-  var np=document.getElementById('newPass').value;
-  if(np.length<6){ alert('Password must be at least 6 characters'); return; }
-  localStorage.setItem('adminPass',np);
-  alert('Password Updated Successfully');
-}
+if(!localStorage.getItem('adminPass')){localStorage.setItem('adminPass','GoldPlay@786Admin')}
+function adminLogin(){var e=document.getElementById('adminEmail').value;var p=document.getElementById('adminPass').value;if(e=='zaheerbinzia@gmail.com'&&p==localStorage.getItem('adminPass')){document.getElementById('loginBox').style.display='none';document.getElementById('app').classList.remove('hidden')}else{document.getElementById('err').style.display='block'}}
+function show(id,btn){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));document.getElementById('page-'+id).classList.remove('hidden');document.querySelectorAll('.sidebar button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function changePass(){var n=document.getElementById('newPass').value;if(n.length<6){alert('Password must be at least 6 characters');return}localStorage.setItem('adminPass',n);alert('Password Updated Successfully')}
 </script>
 </body>
   </html>

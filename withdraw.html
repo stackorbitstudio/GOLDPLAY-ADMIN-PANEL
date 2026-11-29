@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Withdraw - GoldPlay Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
+<div class="page"><a class="back" href="dashboard.html">← Back to Dashboard</a><h2>Withdrawal Management</h2><p style="color:#94A3B8;font-size:13px">Monitor and manage user withdrawal requests.</p>
+<div class="statgrid"><div class="stat"><small>Total Requests</small><b>0</b></div><div class="stat"><small>Pending</small><b class="yellow">0</b></div><div class="stat"><small>Approved</small><b class="green">0</b></div><div class="stat"><small>Rejected</small><b class="red">0</b></div></div><br>
+<div class="card"><b>Withdrawal Requests</b><input placeholder="Search by request ID, user ID, amount..."><div class="filter"><button class="active">All</button><button>Pending</button><button>Approved</button><button>Rejected</button><button>Paid</button></div><small style="color:#94A3B8">Showing 0 of 0 requests</small></div>
+<div class="card" style="text-align:center"><b>No Requests Found</b><p style="color:#94A3B8;font-size:13px">No withdrawal requests match your search or selected filter.</p></div>
+</div><script src="app.js"></script><script>checkLogin()</script></body></html>

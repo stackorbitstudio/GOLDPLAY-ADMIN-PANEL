@@ -1,0 +1,14 @@
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0B0F14;color:#fff}
+input,select{width:100%;padding:12px;background:#0B0F14;border:1px solid #2A3542;border-radius:10px;color:#fff;margin:8px 0;outline:none}
+button{cursor:pointer;border:0;border-radius:8px;font-weight:700}
+.card{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:16px;margin-bottom:14px}
+.green{color:#22C55E}.yellow{color:#EAB308}.red{color:#F87171}.blue{color:#38BDF8}
+.btn-green{background:#22C55E;color:#000;padding:10px 14px}.btn-dark{background:#1E293B;color:#fff;padding:9px 12px;border:1px solid #334155}
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px}.logo{font-weight:900;font-size:20px}.logo span{color:#FACC15}
+.welcome{background:#1A1030;border:1px solid #3B2A6B;padding:16px;border-radius:14px;margin:0 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}.mod{background:#1A112E;border:1px solid #2E2450;padding:18px;border-radius:14px;cursor:pointer}.mod small{color:#22C55E}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#141B26;border-radius:12px;padding:14px}.stat small{color:#94A3B8}.stat b{font-size:26px;display:block;margin-top:4px}
+.usercard{background:#141B26;border-radius:14px;padding:14px;margin-bottom:12px}.avatar{width:44px;height:44px;border-radius:50%;background:#7C3AED;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}
+.flex{display:flex;justify-content:space-between;align-items:center;gap:10px}.pill{padding:4px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#14532D;color:#4ADE80}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.filter button{padding:7px 12px;background:#0B0F14;color:#fff;border:1px solid #334155}.filter button.active{background:#22C55E;color:#000}
+.page{padding:0 16px 20px}.back{color:#22C55E;font-size:13px;cursor:pointer;text-decoration:none}.bar{height:6px;background:#1E293B;border-radius:10px;margin-top:10px}.bar i{display:block;height:100%;border-radius:10px}

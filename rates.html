@@ -1,9 +1,192 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rates - GoldPlay Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rates - GoldPlay Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.search-input{width:100%;padding:12px;border-radius:10px;border:1px solid #E2E8F0;margin-top:10px;font-size:14px;outline:none}
+.filter{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.filter button{padding:8px 14px;border:none;border-radius:20px;background:#F1F5F9;cursor:pointer;font-weight:700;font-size:12px}
+.filter button.active{background:#111;color:#fff}
+.btn-small{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-left:5px}
+.rate-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
+.modal.show{display:flex}
+.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:380px;color:#111}
+.modal-box input,.modal-box select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:6px 0;font-size:14px}
+.note{background:#FEF3C7;border-radius:12px;padding:12px;font-size:12px;color:#92400E;margin-top:12px}
+</style>
+</head>
+<body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page"><a class="back" href="dashboard.html">← Back to Dashboard</a><h2>Conversion Rates</h2><p style="color:#94A3B8;font-size:13px">Manage GoldPlay Coin conversion information.</p>
-<div class="statgrid"><div class="stat"><small>Total Currencies</small><b>3</b></div><div class="stat"><small>Active Rates</small><b class="green">3</b></div><div class="stat"><small>Inactive Rates</small><b class="red">0</b></div></div><br>
-<div class="card"><b>Currency Rate Directory</b><input placeholder="Search currency name, code, symbol or rate..."><div class="filter"><button class="active">All</button><button>Active</button><button>Inactive</button></div></div>
-<div class="card"><div class="flex"><b>PKR - Pakistani Rupee</b><b class="green">1000 Coins = 500 PKR</b></div></div>
-<div class="card"><div class="flex"><b>USD - US Dollar</b><b class="green">1000 Coins = $2</b></div></div>
-<div class="card"><div class="flex"><b>INR - Indian Rupee</b><b class="green">1000 Coins = 150 INR</b></div></div>
-</div><script src="app.js"></script><script>checkLogin()</script></body></html>
+<div class="page">
+<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<h2>Conversion Rates</h2>
+<p style="color:#94A3B8;font-size:13px">Manage GoldPlay Coin conversion. Yehi rate Website, Wallet aur Withdraw me chalega.</p>
+
+<button class="btn-green" onclick="openRateModal()">+ Add New Rate</button>
+
+<div class="note">⚠️ <b>Abhi ka sahi rate:</b> 1 Coin = Rs 0.1 &nbsp;|&nbsp; 1000 Coins = Rs 100 &nbsp;|&nbsp; 5000 Coins = Rs 500. Agar tum 500 PKR kar doge to Website ka hisaab kharab ho jayega. Isliye PKR ka rate 0.1 hi rakho.</div>
+
+<div class="statgrid" style="margin-top:12px">
+<div class="stat"><small>Total Currencies</small><b id="totalRates">0</b></div>
+<div class="stat"><small>Active Rates</small><b class="green" id="activeRates">0</b></div>
+<div class="stat"><small>Inactive Rates</small><b class="red" id="inactiveRates">0</b></div>
+</div><br>
+
+<div class="card">
+<b>Currency Rate Directory</b>
+<input id="searchInput" class="search-input" placeholder="Search currency name, code, symbol or rate..." oninput="renderRates()">
+<div class="filter">
+<button id="f-all" class="active" onclick="setFilter('all')">All</button>
+<button id="f-active" onclick="setFilter('active')">Active</button>
+<button id="f-inactive" onclick="setFilter('inactive')">Inactive</button>
+</div>
+</div>
+<div id="ratesList">Loading rates...</div>
+</div>
+
+<!-- Add / Edit Rate Modal -->
+<div class="modal" id="rateModal"><div class="modal-box">
+<h3 style="margin:0" id="modalTitle">Add New Rate</h3>
+<input type="hidden" id="editRateId">
+<input id="rateCurrency" placeholder="Currency Name e.g. Pakistani Rupee">
+<input id="rateCode" placeholder="Code e.g. PKR">
+<input id="rateSymbol" placeholder="Symbol e.g. Rs">
+<input id="ratePerCoin" type="number" step="0.001" placeholder="Rate Per 1 Coin e.g. 0.1 for PKR">
+<input id="rateCoins" type="number" placeholder="Example Coins e.g. 1000" value="1000">
+<select id="rateStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+<p id="previewText" style="font-size:12px;color:#666"></p>
+<button class="btn-green" style="width:100%;padding:12px" onclick="saveRate()">Save Rate</button>
+<button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeRateModal()">Cancel</button>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+checkLogin();
+let allRates = [];
+let currentFilter = 'all';
+
+function setFilter(f){
+  currentFilter = f;
+  document.querySelectorAll('.filter button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('f-'+f).classList.add('active');
+  renderRates();
+}
+
+function openRateModal(id){
+  document.getElementById('editRateId').value = '';
+  document.getElementById('modalTitle').innerText = 'Add New Rate';
+  document.getElementById('rateCurrency').value = '';
+  document.getElementById('rateCode').value = '';
+  document.getElementById('rateSymbol').value = '';
+  document.getElementById('ratePerCoin').value = '';
+  document.getElementById('rateCoins').value = 1000;
+  document.getElementById('rateStatus').value = 'active';
+  document.getElementById('previewText').innerText = '';
+  if(id){
+    const r = allRates.find(x=>x.id===id);
+    if(r){
+      document.getElementById('editRateId').value = id;
+      document.getElementById('modalTitle').innerText = 'Edit Rate';
+      document.getElementById('rateCurrency').value = r.data.currency || '';
+      document.getElementById('rateCode').value = r.data.code || '';
+      document.getElementById('rateSymbol').value = r.data.symbol || '';
+      document.getElementById('ratePerCoin').value = r.data.ratePerCoin || '';
+      document.getElementById('rateCoins').value = r.data.exampleCoins || 1000;
+      document.getElementById('rateStatus').value = r.data.status || 'active';
+    }
+  }
+  document.getElementById('rateModal').classList.add('show');
+}
+function closeRateModal(){ document.getElementById('rateModal').classList.remove('show'); }
+
+async function saveRate(){
+  const id = document.getElementById('editRateId').value;
+  const currency = document.getElementById('rateCurrency').value.trim();
+  const code = document.getElementById('rateCode').value.trim().toUpperCase();
+  const symbol = document.getElementById('rateSymbol').value.trim();
+  const perCoin = parseFloat(document.getElementById('ratePerCoin').value);
+  const exCoins = parseInt(document.getElementById('rateCoins').value) || 1000;
+  const status = document.getElementById('rateStatus').value;
+  if(!currency || !code || !perCoin){ alert('Fill Currency, Code and Rate Per Coin'); return; }
+  try{
+    const data = { currency, code, symbol, ratePerCoin: perCoin, exampleCoins: exCoins, exampleValue: perCoin * exCoins, status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    if(id){ await db.collection('rates').doc(id).update(data); }
+    else { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); await db.collection('rates').add(data); }
+    // ✅ PKR ka rate alag se settings me bhi save karo, taake Website / Wallet / Withdraw wahi uthaye
+    if(code === 'PKR'){
+      await db.collection('settings').doc('rates').set({ coinRate: perCoin, pkrRate: perCoin, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    }
+    closeRateModal();
+  }catch(e){ alert(e.message); }
+}
+
+async function toggleRate(id, cur){
+  const ns = cur === 'active' ? 'inactive' : 'active';
+  try{ await db.collection('rates').doc(id).update({ status: ns }); }catch(e){ alert(e.message); }
+}
+async function deleteRate(id){
+  if(!confirm('Delete this rate?')) return;
+  try{ await db.collection('rates').doc(id).delete(); }catch(e){ alert(e.message); }
+}
+
+function renderRates(){
+  const q = (document.getElementById('searchInput').value||'').toLowerCase();
+  let filtered = allRates.filter(r=>{
+    const d = r.data; const st = d.status||'active';
+    if(currentFilter!=='all' && st!==currentFilter) return false;
+    if(!q) return true;
+    return (d.currency||'').toLowerCase().includes(q) || (d.code||'').toLowerCase().includes(q) || (d.symbol||'').toLowerCase().includes(q) || String(d.ratePerCoin||'').includes(q);
+  });
+  if(filtered.length===0){
+    document.getElementById('ratesList').innerHTML = '<div class="card" style="text-align:center">No rates found.<br><small style="color:#94A3B8">+ Add New Rate dabake pehla rate banao.</small></div>';
+    return;
+  }
+  let html = '';
+  filtered.forEach(r=>{
+    const d = r.data; const st = d.status||'active';
+    const exCoins = d.exampleCoins || 1000;
+    const exVal = d.exampleValue || (d.ratePerCoin * exCoins);
+    html += `<div class="rate-card"><div class="flex"><div><b>${d.code} - ${d.currency}</b><br><small style="color:#64748B">1 Coin = ${d.symbol} ${d.ratePerCoin}</small></div><b class="green">${exCoins} Coins = ${d.symbol} ${exVal}</b></div>
+    <div style="margin-top:10px"><button class="btn-small ${st==='active'?'btn-green':'btn-dark'}" onclick="toggleRate('${r.id}','${st}')">${st==='active'?'✅ Active':'⏸️ Inactive'}</button><button class="btn-small" style="background:#FEF3C7" onclick="openRateModal('${r.id}')">✏️ Edit</button><button class="btn-small" style="background:#111;color:#fff" onclick="deleteRate('${r.id}')">🗑️ Delete</button></div></div>`;
+  });
+  document.getElementById('ratesList').innerHTML = html;
+}
+
+auth.onAuthStateChanged((user)=>{
+  if(!user) return;
+  db.collection('rates').orderBy('createdAt','desc').onSnapshot((snap)=>{
+    allRates = [];
+    let active=0, inactive=0;
+    snap.forEach(doc=>{ allRates.push({ id: doc.id, data: doc.data() }); if((doc.data().status||'active')==='active') active++; else inactive++; });
+    document.getElementById('totalRates').innerText = snap.size;
+    document.getElementById('activeRates').innerText = active;
+    document.getElementById('inactiveRates').innerText = inactive;
+    renderRates();
+    // Agar rates khaali hain to sahi default rates bana do
+    if(snap.empty){
+      seedRates();
+    }
+  });
+});
+
+async function seedRates(){
+  const defaults = [
+    { currency: 'Pakistani Rupee', code: 'PKR', symbol: 'Rs', ratePerCoin: 0.1, exampleCoins: 1000, exampleValue: 100, status: 'active' },
+    { currency: 'US Dollar', code: 'USD', symbol: '$', ratePerCoin: 0.00035, exampleCoins: 1000, exampleValue: 0.35, status: 'active' },
+    { currency: 'Indian Rupee', code: 'INR', symbol: '₹', ratePerCoin: 0.03, exampleCoins: 1000, exampleValue: 30, status: 'active' }
+  ];
+  for(let d of defaults){
+    d.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    await db.collection('rates').add(d);
+  }
+  await db.collection('settings').doc('rates').set({ coinRate: 0.1, pkrRate: 0.1 }, { merge: true });
+}
+</script>
+</body>
+  </html>

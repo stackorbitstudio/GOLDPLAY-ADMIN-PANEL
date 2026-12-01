@@ -1,7 +1,164 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Withdraw - GoldPlay Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Withdraw - GoldPlay Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.search-input{width:100%;padding:12px;border-radius:10px;border:1px solid #E2E8F0;margin-top:10px;font-size:14px;outline:none}
+.filter{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.filter button{padding:8px 14px;border:none;border-radius:20px;background:#F1F5F9;cursor:pointer;font-weight:700;font-size:12px}
+.filter button.active{background:#111;color:#fff}
+.w-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
+.w-card b{font-size:14px}
+.pill{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;margin-top:6px}
+.pill.pending{background:#FEF3C7;color:#92400E}
+.pill.approved{background:#DCFCE7;color:#166534}
+.pill.rejected{background:#FEE2E2;color:#991B1B}
+.pill.paid{background:#DBEAFE;color:#1E40AF}
+.btn-small{padding:9px 14px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-right:6px;margin-top:8px}
+.btn-approve{background:#16A34A;color:#fff}
+.btn-reject{background:#DC2626;color:#fff}
+.btn-paid{background:#2563EB;color:#fff}
+.info-row{display:flex;gap:20px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#64748B}
+.info-row b{color:#111;font-size:13px}
+</style>
+</head>
+<body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page"><a class="back" href="dashboard.html">← Back to Dashboard</a><h2>Withdrawal Management</h2><p style="color:#94A3B8;font-size:13px">Monitor and manage user withdrawal requests.</p>
-<div class="statgrid"><div class="stat"><small>Total Requests</small><b>0</b></div><div class="stat"><small>Pending</small><b class="yellow">0</b></div><div class="stat"><small>Approved</small><b class="green">0</b></div><div class="stat"><small>Rejected</small><b class="red">0</b></div></div><br>
-<div class="card"><b>Withdrawal Requests</b><input placeholder="Search by request ID, user ID, amount..."><div class="filter"><button class="active">All</button><button>Pending</button><button>Approved</button><button>Rejected</button><button>Paid</button></div><small style="color:#94A3B8">Showing 0 of 0 requests</small></div>
-<div class="card" style="text-align:center"><b>No Requests Found</b><p style="color:#94A3B8;font-size:13px">No withdrawal requests match your search or selected filter.</p></div>
-</div><script src="app.js"></script><script>checkLogin()</script></body></html>
+<div class="page">
+<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<h2>Withdrawal Management</h2>
+<p style="color:#94A3B8;font-size:13px">Monitor and manage user withdrawal requests. Live from Website.</p>
+
+<div class="statgrid">
+<div class="stat"><small>Total Requests</small><b id="totalReq">0</b></div>
+<div class="stat"><small>Pending</small><b class="yellow" id="pendingReq">0</b></div>
+<div class="stat"><small>Approved</small><b class="green" id="approvedReq">0</b></div>
+<div class="stat"><small>Rejected</small><b class="red" id="rejectedReq">0</b></div>
+</div><br>
+
+<div class="card">
+<b>Withdrawal Requests</b>
+<input id="searchInput" class="search-input" placeholder="Search by request ID, user ID, name, email, amount..." oninput="renderWithdraws()">
+<div class="filter">
+<button id="f-all" class="active" onclick="setFilter('all')">All</button>
+<button id="f-pending" onclick="setFilter('pending')">Pending</button>
+<button id="f-approved" onclick="setFilter('approved')">Approved</button>
+<button id="f-rejected" onclick="setFilter('rejected')">Rejected</button>
+<button id="f-paid" onclick="setFilter('paid')">Paid</button>
+</div>
+<small style="color:#94A3B8" id="showingText">Loading...</small>
+</div>
+
+<div id="withdrawList">
+<div class="card" style="text-align:center"><b>Loading Requests...</b><p style="color:#94A3B8;font-size:13px">Connecting to Website Firebase...</p></div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+checkLogin();
+let allWithdraws = [];
+let currentFilter = 'all';
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter button').forEach(b => b.classList.remove('active'));
+  document.getElementById('f-' + f).classList.add('active');
+  renderWithdraws();
+}
+
+function renderWithdraws() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  let filtered = allWithdraws.filter(w => {
+    const d = w.data;
+    const status = (d.status || 'pending').toLowerCase();
+    if (currentFilter !== 'all' && status !== currentFilter) return false;
+    if (!q) return true;
+    return w.id.toLowerCase().includes(q) ||
+           (d.userId || '').toLowerCase().includes(q) ||
+           (d.userName || d.name || '').toLowerCase().includes(q) ||
+           (d.userEmail || d.email || '').toLowerCase().includes(q) ||
+           String(d.coins || d.amount || '').includes(q) ||
+           (d.method || '').toLowerCase().includes(q);
+  });
+
+  document.getElementById('showingText').innerText = 'Showing ' + filtered.length + ' of ' + allWithdraws.length + ' requests';
+
+  if (filtered.length === 0) {
+    document.getElementById('withdrawList').innerHTML = '<div class="card" style="text-align:center"><b>No Requests Found</b><p style="color:#94A3B8;font-size:13px">No withdrawal requests match your search or selected filter.</p></div>';
+    return;
+  }
+
+  let html = '';
+  filtered.forEach(w => {
+    const d = w.data;
+    const status = (d.status || 'pending').toLowerCase();
+    const coins = d.coins || d.amount || 0;
+    const pkr = d.pkr || d.amountPKR || Math.floor(coins / 10);
+    const dateStr = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : 'Unknown';
+    const name = d.userName || d.name || d.userEmail || d.email || 'Unknown User';
+    html += `<div class="w-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><b>👤 ${name}</b><br><small style="color:#64748B">${d.userEmail || d.email || ''}<br>Req ID: ${w.id}<br>User ID: ${d.userId || d.uid || '-'}</small></div>
+        <span class="pill ${status}">${status.toUpperCase()}</span>
+      </div>
+      <div class="info-row">
+        <span>Coins<br><b>🪙 ${coins}</b></span>
+        <span>PKR Amount<br><b>Rs ${pkr}</b></span>
+        <span>Method<br><b>${d.method || d.paymentMethod || '-'}</b></span>
+        <span>Account / Number<br><b>${d.account || d.accountNumber || d.phone || d.number || '-'}</b></span>
+        <span>Date<br><b>${dateStr}</b></span>
+      </div>
+      ${status === 'pending' ? `
+        <button class="btn-small btn-approve" onclick="updateStatus('${w.id}','approved')">✅ Approve</button>
+        <button class="btn-small btn-reject" onclick="updateStatus('${w.id}','rejected')">❌ Reject</button>
+      ` : ''}
+      ${status === 'approved' ? `
+        <button class="btn-small btn-paid" onclick="updateStatus('${w.id}','paid')">💸 Mark as Paid</button>
+        <button class="btn-small btn-reject" onclick="updateStatus('${w.id}','rejected')">❌ Reject</button>
+      ` : ''}
+    </div>`;
+  });
+  document.getElementById('withdrawList').innerHTML = html;
+}
+
+async function updateStatus(id, newStatus) {
+  if (!confirm('Change status to ' + newStatus.toUpperCase() + '?')) return;
+  try {
+    await db.collection('withdrawals').doc(id).update({
+      status: newStatus,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch(e) { alert(e.message); }
+}
+
+auth.onAuthStateChanged((user) => {
+  if (!user) return;
+  db.collection('withdrawals').orderBy('createdAt', 'desc').onSnapshot((snap) => {
+    allWithdraws = [];
+    let pending = 0, approved = 0, rejected = 0;
+    snap.forEach((doc) => {
+      const d = doc.data();
+      allWithdraws.push({ id: doc.id, data: d });
+      const s = (d.status || 'pending').toLowerCase();
+      if (s === 'pending') pending++;
+      if (s === 'approved') approved++;
+      if (s === 'rejected') rejected++;
+    });
+    document.getElementById('totalReq').innerText = snap.size;
+    document.getElementById('pendingReq').innerText = pending;
+    document.getElementById('approvedReq').innerText = approved;
+    document.getElementById('rejectedReq').innerText = rejected;
+    renderWithdraws();
+  }, (err) => {
+    document.getElementById('withdrawList').innerHTML = '<div class="card" style="text-align:center"><b>Collection Not Found</b><p style="color:#94A3B8;font-size:13px">Website se abhi tak koi Withdraw request nahi aayi, ya Website wali withdraw.html me withdrawals collection nahi bana. ' + err.message + '</p></div>';
+  });
+});
+</script>
+</body>
+  </html>

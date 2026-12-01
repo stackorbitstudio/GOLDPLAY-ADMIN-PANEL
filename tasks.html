@@ -1,1 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tasks - GoldPlay Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.btn-small{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-left:5px}
+.btn-toggle-on{background:#DCFCE7;color:#166534}
+.btn-toggle-off{background:#FEE2E2;color:#991B1B}
+.btn-del{background:#111;color:#fff}
+.task-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
+.modal.show{display:flex}
+.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:380px;color:#111}
+.modal-box input,.modal-box select,.modal-box textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:6px 0;font-size:14px}
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
+<div class="page">
+<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<h2>Tasks Management</h2>
+<p style="color:#94A3B8;font-size:13px">Create, manage and control platform tasks and rewards. Website se live jurra hua.</p>
+<button class="btn-green" onclick="openTaskModal()">+ Add New Task</button><br><br>
 
+<div class="statgrid">
+<div class="stat"><small>Total Tasks</small><b id="totalTasks">0</b></div>
+<div class="stat"><small>Active</small><b class="green" id="activeTasks">0</b></div>
+<div class="stat"><small>Inactive</small><b class="red" id="inactiveTasks">0</b></div>
+</div><br>
+
+<div id="tasksList" style="color:#94A3B8;font-size:13px">Loading tasks...</div>
+</div>
+
+<!-- Add / Edit Task Modal -->
+<div class="modal" id="taskModal"><div class="modal-box">
+<h3 style="margin:0" id="modalTitle">Add New Task</h3>
+<input type="hidden" id="editTaskId">
+<input id="taskTitle" placeholder="Task Title e.g. Watch Ad & Earn">
+<input id="taskDesc" placeholder="Description e.g. Watch full video to get coins">
+<input id="taskReward" type="number" placeholder="Reward Coins e.g. 20">
+<input id="taskLink" placeholder="Task Link (optional) e.g. https://...">
+<select id="taskType"><option value="daily">Daily Task</option><option value="one-time">One-Time Task</option><option value="watch">Watch & Earn</option><option value="invite">Invite Task</option></select>
+<select id="taskStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+<button class="btn-green" style="width:100%;padding:12px" onclick="saveTask()">Save Task</button>
+<button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeTaskModal()">Cancel</button>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+checkLogin();
+let allTasks = [];
+
+function openTaskModal(id){
+  document.getElementById('editTaskId').value = '';
+  document.getElementById('modalTitle').innerText = 'Add New Task';
+  document.getElementById('taskTitle').value = '';
+  document.getElementById('taskDesc').value = '';
+  document.getElementById('taskReward').value = '';
+  document.getElementById('taskLink').value = '';
+  document.getElementById('taskType').value = 'daily';
+  document.getElementById('taskStatus').value = 'active';
+  if(id){
+    const t = allTasks.find(x => x.id === id);
+    if(t){
+      document.getElementById('editTaskId').value = id;
+      document.getElementById('modalTitle').innerText = 'Edit Task';
+      document.getElementById('taskTitle').value = t.data.title || t.data.name || '';
+      document.getElementById('taskDesc').value = t.data.description || '';
+      document.getElementById('taskReward').value = t.data.reward || t.data.coins || '';
+      document.getElementById('taskLink').value = t.data.link || t.data.url || '';
+      document.getElementById('taskType').value = t.data.type || 'daily';
+      document.getElementById('taskStatus').value = t.data.status || 'active';
+    }
+  }
+  document.getElementById('taskModal').classList.add('show');
+}
+function closeTaskModal(){ document.getElementById('taskModal').classList.remove('show'); }
+
+async function saveTask(){
+  const id = document.getElementById('editTaskId').value;
+  const title = document.getElementById('taskTitle').value.trim();
+  const desc = document.getElementById('taskDesc').value.trim();
+  const reward = parseInt(document.getElementById('taskReward').value) || 0;
+  const link = document.getElementById('taskLink').value.trim();
+  const type = document.getElementById('taskType').value;
+  const status = document.getElementById('taskStatus').value;
+  if(!title){ alert('Enter Task Title'); return; }
+  if(reward <= 0){ alert('Enter valid Reward Coins'); return; }
+  try{
+    const data = { title: title, name: title, description: desc, reward: reward, coins: reward, link: link, url: link, type: type, status: status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    if(id){
+      await db.collection('tasks').doc(id).update(data);
+    } else {
+      data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      await db.collection('tasks').add(data);
+    }
+    closeTaskModal();
+  }catch(e){ alert(e.message); }
+}
+
+async function toggleTask(id, currentStatus){
+  const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+  try{ await db.collection('tasks').doc(id).update({ status: newStatus }); }catch(e){ alert(e.message); }
+}
+
+async function deleteTask(id){
+  if(!confirm('Delete this task? Website se bhi hat jayega.')) return;
+  try{ await db.collection('tasks').doc(id).delete(); }catch(e){ alert(e.message); }
+}
+
+function renderTasks(){
+  if(allTasks.length === 0){
+    document.getElementById('tasksList').innerHTML = '<div class="card" style="text-align:center">No tasks found.<br><small style="color:#94A3B8">+ Add New Task dabake pehla task banao.</small></div>';
+    return;
+  }
+  let html = '';
+  allTasks.forEach(t=>{
+    const d = t.data;
+    const status = d.status || 'active';
+    html += `<div class="task-card"><div class="flex"><div><b>📋 ${d.title || d.name}</b><br><small style="color:#64748B">${d.description || ''}<br>Type: ${d.type || 'daily'} ${d.link ? '• 🔗 Link: ' + d.link : ''}</small><br><span class="pill" style="background:#FEF3C7;color:#92400E">🪙 ${d.reward || d.coins || 0} Coins</span> <span class="pill" style="background:${status==='active'?'#DCFCE7;color:#166534':'#FEE2E2;color:#991B1B'}">${status.toUpperCase()}</span></div><div>
+      <button class="btn-small ${status==='active'?'btn-toggle-on':'btn-toggle-off'}" onclick="toggleTask('${t.id}','${status}')">${status==='active'?'✅ Active':'⏸️ Inactive'}</button>
+      <button class="btn-small" style="background:#FEF3C7" onclick="openTaskModal('${t.id}')">✏️ Edit</button>
+      <button class="btn-small btn-del" onclick="deleteTask('${t.id}')">🗑️ Delete</button>
+    </div></div></div>`;
+  });
+  document.getElementById('tasksList').innerHTML = html;
+}
+
+auth.onAuthStateChanged((user)=>{
+  if(!user) return;
+  db.collection('tasks').orderBy('createdAt','desc').onSnapshot((snap)=>{
+    allTasks = [];
+    let active = 0, inactive = 0;
+    snap.forEach(doc=>{
+      allTasks.push({ id: doc.id, data: doc.data() });
+      if((doc.data().status||'active')==='active') active++; else inactive++;
+    });
+    document.getElementById('totalTasks').innerText = snap.size;
+    document.getElementById('activeTasks').innerText = active;
+    document.getElementById('inactiveTasks').innerText = inactive;
+    renderTasks();
+  });
+});
+</script>
+</body>
+  </html>

@@ -1,6 +1,44 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard - GoldPlay Admin</title><link rel="stylesheet" href="style.css"></head><body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span><div style="font-size:11px;color:#94A3B8;font-weight:400">Administration Dashboard</div></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="welcome"><small style="color:#94A3B8">Welcome, Administrator</small><div style="font-weight:800;margin:4px 0">zaheerbinzia@gmail.com</div><small class="green">Admin access verified successfully.</small></div>
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard - GoldPlay Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 16px 0}
+.stat{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.06);text-align:center}
+.stat b{font-size:24px;color:#111;display:block}
+.stat small{color:#64748B;font-size:12px}
+.stat.green b{color:#16A34A}
+.stat.orange b{color:#F97316}
+.stat.blue b{color:#2563EB}
+.stat.red b{color:#DC2626}
+.recent{background:#fff;margin:16px;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
+.recent b{font-size:15px}
+.user-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F1F5F9;font-size:13px}
+.user-row:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+<div class="top">
+<div class="logo">GOLD<span>PLAY</span><div style="font-size:11px;color:#94A3B8;font-weight:400">Administration Dashboard</div></div>
+<button class="btn-dark" onclick="logout()">Logout</button>
+</div>
+
+<div class="welcome">
+<small style="color:#94A3B8">Welcome, Administrator</small>
+<div style="font-weight:800;margin:4px 0">zaheerbinzia@gmail.com</div>
+<small class="green">Admin access verified successfully.</small>
+</div>
+
+<!-- ✅ NEW: LIVE STATS - Website se live aayenge -->
+<div class="stats-grid">
+<div class="stat blue"><b id="totalUsers">0</b><small>👥 Total Users</small></div>
+<div class="stat green"><b id="totalCoins">0</b><small>🪙 Total Coins in System</small></div>
+<div class="stat orange"><b id="pendingWithdraw">0</b><small>⏳ Pending Withdrawals</small></div>
+<div class="stat red"><b id="totalWithdraw">0</b><small>💸 Total Withdraw Requests</small></div>
+</div>
+
 <div style="padding:16px 16px 0"><b>Control Center</b></div>
 <div class="grid2">
 <a href="users.html" style="text-decoration:none;color:#fff"><div class="mod"><b>User Management</b><br><small>Open Module →</small></div></a>
@@ -13,4 +51,54 @@
 <a href="reports.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Reports & Analytics</b><br><small>Open Module →</small></div></a>
 <a href="settings.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Platform Settings</b><br><small>Open Module →</small></div></a>
 </div>
-<script src="app.js"></script><script>checkLogin()</script></body></html>
+
+<!-- ✅ NEW: LATEST USERS - Live -->
+<div class="recent">
+<b>🆕 Latest Users</b>
+<div id="latestUsers" style="margin-top:8px;color:#64748B;font-size:13px">Loading users...</div>
+</div>
+
+<!-- ✅ FIXED: Firebase pehle, phir app.js -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+checkLogin();
+
+// Live Stats - Website ke Firebase se
+auth.onAuthStateChanged((user) => {
+  if (!user) return;
+
+  // Total Users + Total Coins
+  db.collection('users').onSnapshot((snap) => {
+    document.getElementById('totalUsers').innerText = snap.size;
+    let totalCoins = 0;
+    let html = '';
+    let count = 0;
+    snap.forEach((doc) => {
+      const d = doc.data();
+      totalCoins += (d.coins || 0);
+      // Latest 5 users dikhao
+      if (count < 5) {
+        html += `<div class="user-row"><span>👤 ${d.name || d.email || 'User'}<br><small style="color:#94A3B8">${d.email || ''}</small></span><b style="color:#F59E0B">🪙 ${d.coins || 0}</b></div>`;
+        count++;
+      }
+    });
+    document.getElementById('totalCoins').innerText = totalCoins;
+    document.getElementById('latestUsers').innerHTML = html || 'No users yet';
+  });
+
+  // Withdraw Stats
+  db.collection('withdrawals').onSnapshot((snap) => {
+    document.getElementById('totalWithdraw').innerText = snap.size;
+    let pending = 0;
+    snap.forEach((doc) => {
+      if ((doc.data().status || 'pending') === 'pending') pending++;
+    });
+    document.getElementById('pendingWithdraw').innerText = pending;
+  });
+});
+</script>
+</body>
+  </html>

@@ -1,6 +1,157 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settings - GoldPlay Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings - GoldPlay Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.card label{display:block;font-size:13px;color:#94A3B8;margin-top:12px}
+.card input,.card select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin-top:6px;font-size:14px;box-sizing:border-box}
+.note{background:#FEF3C7;border-radius:10px;padding:10px;font-size:12px;color:#92400E;margin-top:10px}
+.success{background:#DCFCE7;border-radius:10px;padding:10px;font-size:13px;color:#166534;margin-top:10px;display:none}
+</style>
+</head>
+<body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page"><a class="back" href="dashboard.html">← Back to Dashboard</a><h2>Platform Settings</h2><p style="color:#94A3B8;font-size:13px">View and monitor your GoldPlay platform configuration.</p>
-<div class="card"><b>Admin Settings</b><p>Admin Email: <b>zaheerbinzia@gmail.com</b></p><input id="newPass" type="password" placeholder="Enter New Password"><button class="btn-green" style="width:100%;padding:12px" onclick="changePass()">Update Password</button></div>
-<div class="card"><b>App Settings</b><label style="font-size:13px;color:#94A3B8">Min Withdrawal Coins</label><input value="1000"><label style="font-size:13px;color:#94A3B8">Coin Rate</label><input value="1000 Coins = 500 PKR"><button class="btn-green" style="width:100%;padding:12px">Save Settings</button></div>
-</div><script src="app.js"></script><script>checkLogin()</script></body></html>
+<div class="page">
+<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<h2>Platform Settings</h2>
+<p style="color:#94A3B8;font-size:13px">View and manage your GoldPlay platform configuration. Live from Firebase.</p>
+
+<div class="card">
+<b>Admin Settings</b>
+<p style="font-size:13px;color:#666">Logged in as: <b id="adminEmail">Loading...</b></p>
+<label>New Password</label>
+<input id="newPass" type="password" placeholder="Enter New Password (min 6 chars)">
+<button class="btn-green" style="width:100%;padding:12px;margin-top:10px" onclick="changePass()">Update Password</button>
+<p id="passMsg" class="success"></p>
+<div class="note">⚠️ Password change karne ke baad dobara login karna parega. Password kisi ko mat batana.</div>
+</div>
+
+<div class="card">
+<b>App Settings</b>
+<label>Min Withdrawal Coins</label>
+<input id="minWithdraw" type="number" placeholder="e.g. 1000">
+<small style="color:#94A3B8">Isse kam Coins par Withdraw nahi hoga. 1000 Coins = Rs 100</small>
+
+<label>Coin Rate (1 Coin = ? PKR)</label>
+<input id="coinRate" type="number" step="0.001" placeholder="e.g. 0.1">
+<small style="color:#94A3B8">Sahi Rate: 0.1 hai. 1000 Coins = Rs 100. Isse mat chedro jab tak zaroori na ho.</small>
+<p id="ratePreview" style="font-size:13px;color:#166534;margin-top:6px"></p>
+
+<label>Referral Bonus Coins (Invite karne par)</label>
+<input id="referralBonus" type="number" placeholder="e.g. 50">
+<small style="color:#94A3B8">Naya user tumhare Code se aaye to tumhe itne Coins milenge.</small>
+
+<label>Signup Bonus Coins (Naye user ko)</label>
+<input id="signupBonus" type="number" placeholder="e.g. 20">
+<small style="color:#94A3B8">Naya user signup kare to usko itne Coins milenge.</small>
+
+<label>Withdrawals On / Off</label>
+<select id="withdrawEnabled"><option value="true">ON - Withdraw Chalu Hai</option><option value="false">OFF - Withdraw Band Hai</option></select>
+
+<label>Maintenance Mode</label>
+<select id="maintenance"><option value="false">OFF - Website Chalu Hai</option><option value="true">ON - Website Band (Maintenance)</option></select>
+
+<button class="btn-green" style="width:100%;padding:12px;margin-top:14px" onclick="saveSettings()">Save Settings</button>
+<p id="saveMsg" class="success">Settings Saved! ✅</p>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+checkLogin();
+
+// Coin Rate preview live dikhao
+document.getElementById('coinRate').addEventListener('input', function(){
+  const r = parseFloat(this.value) || 0;
+  document.getElementById('ratePreview').innerText = 'Preview: 1000 Coins = Rs ' + (r * 1000) + ' | 5000 Coins = Rs ' + (r * 5000);
+});
+
+async function changePass(){
+  const np = document.getElementById('newPass').value;
+  const msg = document.getElementById('passMsg');
+  if(!np || np.length < 6){ alert('Password min 6 characters ka hona chahiye'); return; }
+  if(!confirm('Password change karna hai? Dobara login karna parega.')) return;
+  try{
+    const user = auth.currentUser;
+    if(!user){ alert('Login nahi ho. Dobara login karo.'); return; }
+    await user.updatePassword(np);
+    msg.innerText = 'Password Updated! ✅ Dobara login karo.';
+    msg.style.display = 'block';
+    document.getElementById('newPass').value = '';
+    setTimeout(()=>{ auth.signOut(); window.location.href = 'index.html'; }, 2000);
+  }catch(e){
+    if(e.code === 'auth/requires-recent-login'){
+      alert('Security ke liye dobara login karo, phir password change karo.');
+      auth.signOut(); window.location.href = 'index.html';
+    } else alert(e.message);
+  }
+}
+
+async function saveSettings(){
+  const minW = parseInt(document.getElementById('minWithdraw').value) || 1000;
+  const rate = parseFloat(document.getElementById('coinRate').value);
+  const refBonus = parseInt(document.getElementById('referralBonus').value) || 0;
+  const signBonus = parseInt(document.getElementById('signupBonus').value) || 0;
+  const wdOn = document.getElementById('withdrawEnabled').value === 'true';
+  const maint = document.getElementById('maintenance').value === 'true';
+
+  if(!rate || rate <= 0){ alert('Sahi Coin Rate daalo, e.g. 0.1'); return; }
+  if(rate > 1){ if(!confirm('Rate ' + rate + ' bohat zyada hai! 1000 Coins = Rs ' + (rate*1000) + ' ho jayega. Phir bhi Save karna hai?')) return; }
+
+  try{
+    // ✅ Ek hi jagah save - settings/app
+    await db.collection('settings').doc('app').set({
+      minWithdrawCoins: minW,
+      coinRate: rate,
+      pkrRate: rate,
+      referralBonus: refBonus,
+      signupBonus: signBonus,
+      withdrawEnabled: wdOn,
+      maintenance: maint,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    // Rates wali file se bhi sync rakho
+    await db.collection('settings').doc('rates').set({ coinRate: rate, pkrRate: rate }, { merge: true });
+
+    const m = document.getElementById('saveMsg');
+    m.style.display = 'block';
+    setTimeout(()=> m.style.display = 'none', 3000);
+  }catch(e){ alert(e.message); }
+}
+
+auth.onAuthStateChanged(async (user)=>{
+  if(!user) return;
+  document.getElementById('adminEmail').innerText = user.email;
+
+  // Pehle se saved settings load karo
+  try{
+    const doc = await db.collection('settings').doc('app').get();
+    if(doc.exists){
+      const d = doc.data();
+      document.getElementById('minWithdraw').value = d.minWithdrawCoins || 1000;
+      document.getElementById('coinRate').value = d.coinRate || 0.1;
+      document.getElementById('referralBonus').value = d.referralBonus || 50;
+      document.getElementById('signupBonus').value = d.signupBonus || 20;
+      document.getElementById('withdrawEnabled').value = String(d.withdrawEnabled !== false);
+      document.getElementById('maintenance').value = String(d.maintenance === true);
+      const r = d.coinRate || 0.1;
+      document.getElementById('ratePreview').innerText = 'Preview: 1000 Coins = Rs ' + (r * 1000) + ' | 5000 Coins = Rs ' + (r * 5000);
+    } else {
+      // Pehli baar - sahi defaults daal do
+      document.getElementById('minWithdraw').value = 1000;
+      document.getElementById('coinRate').value = 0.1;
+      document.getElementById('referralBonus').value = 50;
+      document.getElementById('signupBonus').value = 20;
+      document.getElementById('ratePreview').innerText = 'Preview: 1000 Coins = Rs 100 | 5000 Coins = Rs 500';
+    }
+  }catch(e){ console.error(e); }
+});
+</script>
+</body>
+                                                     </html>

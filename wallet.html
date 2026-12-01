@@ -1,6 +1,125 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wallet - GoldPlay Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wallet - GoldPlay Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.search-input{width:100%;padding:12px;border-radius:10px;border:1px solid #E2E8F0;margin-top:10px;font-size:14px;outline:none}
+.w-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
+.btn-small{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-left:5px}
+.btn-add{background:#DCFCE7;color:#166534}
+.btn-remove{background:#FEE2E2;color:#991B1B}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
+.modal.show{display:flex}
+.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:360px;color:#111}
+.modal-box input{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin:8px 0}
+</style>
+</head>
+<body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page"><a class="back" href="dashboard.html">← Back to Dashboard</a><h2>Wallet Management</h2><p style="color:#94A3B8;font-size:13px">Monitor user wallets and stored coin balances.</p>
-<div class="statgrid"><div class="stat"><small>Total Wallets</small><b>2</b></div><div class="stat"><small>Combined Coin Balance</small><b class="green">0</b></div></div><br>
-<div class="card"><b>All User Wallets</b><input placeholder="Search wallet, UID, balance..."><div class="usercard"><div class="flex"><small>WALLET OWNER UID<br><b>r7mu1vWP5h9h6BUb69pjHfvXQ03</b></small><button class="btn-green">View User Profile →</button></div><div style="background:#052E16;padding:12px;border-radius:10px;margin-top:10px"><small>Recognized Coin Balance</small><b class="green" style="display:block;font-size:20px">0</b></div></div></div>
-</div><script src="app.js"></script><script>checkLogin()</script></body></html>
+<div class="page">
+<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<h2>Wallet Management</h2>
+<p style="color:#94A3B8;font-size:13px">Monitor user wallets and stored coin balances. Live from Website.</p>
+<div class="statgrid">
+<div class="stat"><small>Total Wallets</small><b id="totalWallets">0</b></div>
+<div class="stat"><small>Combined Coin Balance</small><b class="green" id="combinedCoins">0</b></div>
+<div class="stat"><small>Combined PKR Value</small><b class="green" id="combinedPKR">Rs 0</b></div>
+</div><br>
+<div class="card">
+<b>All User Wallets</b>
+<input id="searchInput" class="search-input" placeholder="Search wallet, name, email, UID, balance..." oninput="renderWallets()">
+<div id="walletsList" style="margin-top:12px;color:#94A3B8;font-size:13px">Loading wallets...</div>
+</div>
+</div>
+
+<!-- Adjust Coins Modal -->
+<div class="modal" id="coinModal"><div class="modal-box">
+<h3 style="margin:0">Adjust Wallet</h3>
+<p id="coinModalUser" style="color:#666;font-size:13px"></p>
+<input type="number" id="coinAmount" placeholder="Enter coins e.g. 100 or -100">
+<button class="btn-small" style="width:100%;padding:12px;background:#16A34A;color:#fff" onclick="saveCoins()">Save</button>
+<button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeCoinModal()">Cancel</button>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+checkLogin();
+let allWallets = [];
+let selectedUserId = null, selectedCoins = 0;
+
+function renderWallets(){
+  const q = (document.getElementById('searchInput').value||'').toLowerCase();
+  let filtered = allWallets.filter(w=>{
+    if(!q) return true;
+    return (w.data.name||'').toLowerCase().includes(q) ||
+           (w.data.email||'').toLowerCase().includes(q) ||
+           w.id.toLowerCase().includes(q) ||
+           String(w.data.coins||0).includes(q);
+  });
+  if(filtered.length===0){
+    document.getElementById('walletsList').innerHTML = '<p>No wallets found.</p>';
+    return;
+  }
+  let html = '';
+  filtered.forEach(w=>{
+    const d = w.data;
+    const coins = d.coins || 0;
+    const pkr = Math.floor(coins * 0.1);
+    html += `<div class="w-card">
+      <div class="flex"><small>WALLET OWNER<br><b>${d.name||'User'}</b><br><span style="color:#94A3B8">${d.email||''}<br>UID: ${w.id}</span></small>
+      <div>
+        <button class="btn-small btn-add" onclick="openCoinModal('${w.id}','${(d.name||'').replace(/'/g,'')}',${coins})">+ / - Coins</button>
+      </div></div>
+      <div style="background:#052E16;padding:12px;border-radius:10px;margin-top:10px;display:flex;justify-content:space-between">
+        <span><small>Coin Balance</small><b class="green" style="display:block;font-size:20px">🪙 ${coins} Coins</b></span>
+        <span style="text-align:right"><small>PKR Value</small><b class="green" style="display:block;font-size:20px">Rs ${pkr}</b></span>
+      </div>
+    </div>`;
+  });
+  document.getElementById('walletsList').innerHTML = html;
+}
+
+function openCoinModal(uid, name, coins){
+  selectedUserId = uid; selectedCoins = coins;
+  document.getElementById('coinModalUser').innerText = name + ' - Current: ' + coins + ' Coins';
+  document.getElementById('coinAmount').value = '';
+  document.getElementById('coinModal').classList.add('show');
+}
+function closeCoinModal(){ document.getElementById('coinModal').classList.remove('show'); }
+async function saveCoins(){
+  const amt = parseInt(document.getElementById('coinAmount').value);
+  if(isNaN(amt)){ alert('Enter valid coins'); return; }
+  const newTotal = selectedCoins + amt;
+  if(newTotal < 0){ alert('Coins cannot go below 0'); return; }
+  try{
+    await db.collection('users').doc(selectedUserId).update({
+      coins: newTotal, balance: newTotal, totalCoins: newTotal, wallet: newTotal
+    });
+    alert('Wallet Updated to ' + newTotal + ' Coins');
+    closeCoinModal();
+  }catch(e){ alert(e.message); }
+}
+
+auth.onAuthStateChanged((user)=>{
+  if(!user) return;
+  db.collection('users').onSnapshot((snap)=>{
+    allWallets = [];
+    let totalCoins = 0;
+    snap.forEach(doc=>{
+      allWallets.push({ id: doc.id, data: doc.data() });
+      totalCoins += (doc.data().coins || 0);
+    });
+    document.getElementById('totalWallets').innerText = snap.size;
+    document.getElementById('combinedCoins').innerText = totalCoins;
+    document.getElementById('combinedPKR').innerText = 'Rs ' + Math.floor(totalCoins * 0.1);
+    renderWallets();
+  });
+});
+</script>
+</body>
+  </html>

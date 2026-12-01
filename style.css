@@ -73,4 +73,4 @@ button:disabled{opacity:0.6;cursor:not-allowed}
   .top{padding:12px}
   .flex{flex-direction:column;align-items:flex-start}
   .flex button{width:100%;margin-top:8px}
-           }
+}

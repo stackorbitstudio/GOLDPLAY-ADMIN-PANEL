@@ -6,16 +6,16 @@
 <link rel="stylesheet" href="style.css">
 <style>
 .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 16px 0}
-.stat{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.06);text-align:center}
-.stat b{font-size:24px;color:#111;display:block}
-.stat small{color:#64748B;font-size:12px}
-.stat.green b{color:#16A34A}
-.stat.orange b{color:#F97316}
-.stat.blue b{color:#2563EB}
-.stat.red b{color:#DC2626}
-.recent{background:#fff;margin:16px;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
-.recent b{font-size:15px}
-.user-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F1F5F9;font-size:13px}
+.stat{background:#141B26;border:1px solid #1E293B;border-radius:16px;padding:16px;text-align:center}
+.stat b{font-size:24px;color:#fff;display:block}
+.stat small{color:#94A3B8;font-size:12px}
+.stat.green b{color:#22C55E}
+.stat.orange b{color:#FB923C}
+.stat.blue b{color:#38BDF8}
+.stat.red b{color:#F87171}
+.recent{background:#141B26;border:1px solid #1E293B;margin:16px;border-radius:16px;padding:16px}
+.recent b{font-size:15px;color:#fff}
+.user-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1E293B;font-size:13px}
 .user-row:last-child{border-bottom:none}
 </style>
 </head>
@@ -27,11 +27,10 @@
 
 <div class="welcome">
 <small style="color:#94A3B8">Welcome, Administrator</small>
-<div style="font-weight:800;margin:4px 0">zaheerbinzia@gmail.com</div>
+<div style="font-weight:800;margin:4px 0" id="adminEmail">Loading...</div>
 <small class="green">Admin access verified successfully.</small>
 </div>
 
-<!-- ✅ NEW: LIVE STATS - Website se live aayenge -->
 <div class="stats-grid">
 <div class="stat blue"><b id="totalUsers">0</b><small>👥 Total Users</small></div>
 <div class="stat green"><b id="totalCoins">0</b><small>🪙 Total Coins in System</small></div>
@@ -46,59 +45,47 @@
 <a href="withdraw.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Withdrawal Management</b><br><small>Open Module →</small></div></a>
 <a href="games.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Games Management</b><br><small>Open Module →</small></div></a>
 <a href="tasks.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Tasks Management</b><br><small>Open Module →</small></div></a>
-<a href="referral.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Referral Management</b><br><small>Open Module →</small></div></a>
 <a href="rates.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Coin Conversion Rates</b><br><small>Open Module →</small></div></a>
 <a href="reports.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Reports & Analytics</b><br><small>Open Module →</small></div></a>
 <a href="settings.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Platform Settings</b><br><small>Open Module →</small></div></a>
 </div>
 
-<!-- ✅ NEW: LATEST USERS - Live -->
 <div class="recent">
 <b>🆕 Latest Users</b>
-<div id="latestUsers" style="margin-top:8px;color:#64748B;font-size:13px">Loading users...</div>
+<div id="latestUsers" style="margin-top:8px;color:#94A3B8;font-size:13px">Loading users...</div>
 </div>
 
-<!-- ✅ FIXED: Firebase pehle, phir app.js -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
 checkLogin();
-
-// Live Stats - Website ke Firebase se
 auth.onAuthStateChanged((user) => {
   if (!user) return;
-
-  // Total Users + Total Coins
+  document.getElementById('adminEmail').innerText = user.email;
+  db.collection('users').orderBy('createdAt','desc').limit(5).onSnapshot((snap) => {
+    let html = '';
+    snap.forEach((doc) => {
+      const d = doc.data();
+      const dateStr = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleDateString() : '';
+      html += `<div class="user-row"><span>👤 ${d.name || d.email || 'User'}<br><small style="color:#94A3B8">${d.email || ''} • ${dateStr}</small></span><b style="color:#FACC15">🪙 ${d.coins || 0}</b></div>`;
+    });
+    document.getElementById('latestUsers').innerHTML = html || 'No users yet';
+  });
   db.collection('users').onSnapshot((snap) => {
     document.getElementById('totalUsers').innerText = snap.size;
     let totalCoins = 0;
-    let html = '';
-    let count = 0;
-    snap.forEach((doc) => {
-      const d = doc.data();
-      totalCoins += (d.coins || 0);
-      // Latest 5 users dikhao
-      if (count < 5) {
-        html += `<div class="user-row"><span>👤 ${d.name || d.email || 'User'}<br><small style="color:#94A3B8">${d.email || ''}</small></span><b style="color:#F59E0B">🪙 ${d.coins || 0}</b></div>`;
-        count++;
-      }
-    });
+    snap.forEach((doc) => { totalCoins += (doc.data().coins || 0); });
     document.getElementById('totalCoins').innerText = totalCoins;
-    document.getElementById('latestUsers').innerHTML = html || 'No users yet';
   });
-
-  // Withdraw Stats
   db.collection('withdrawals').onSnapshot((snap) => {
     document.getElementById('totalWithdraw').innerText = snap.size;
     let pending = 0;
-    snap.forEach((doc) => {
-      if ((doc.data().status || 'pending') === 'pending') pending++;
-    });
+    snap.forEach((doc) => { if ((doc.data().status || 'pending') === 'pending') pending++; });
     document.getElementById('pendingWithdraw').innerText = pending;
   });
 });
 </script>
 </body>
-  </html>
+</html>

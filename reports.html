@@ -15,21 +15,18 @@
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
 <div class="page">
-<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<a class="back" href="dashboard.html">Back to Dashboard</a>
 <h2>Reports & Analytics</h2>
 <p style="color:#94A3B8;font-size:13px">Monitor your GoldPlay platform statistics. Live from Firebase.</p>
-
 <div class="card" style="border-color:#22C55E">
 <small>Total Available Records</small>
 <b class="green" style="font-size:28px;display:block" id="totalRecords">0</b>
 <small style="color:#94A3B8">Users + Wallets + Games + Tasks + Withdrawals</small>
 </div>
-
 <div class="statgrid" style="margin-top:12px">
 <div class="stat"><small>Total Coins in System</small><b id="totalCoins">0</b></div>
 <div class="stat"><small>Total PKR Value</small><b class="green" id="totalPKR">Rs 0</b></div>
 </div><br>
-
 <div><b>Platform Overview</b></div><br>
 <div class="statgrid">
 <div class="stat"><small>Registered Users</small><b id="totalUsers">0</b><div class="bar"><i id="barUsers" style="width:0%;background:#22C55E"></i></div></div>
@@ -39,138 +36,115 @@
 <div class="stat"><small>Withdrawal Requests</small><b id="totalWithdrawals">0</b><div class="bar"><i id="barWithdrawals" style="width:0%;background:#F472B6"></i></div></div>
 <div class="stat"><small>Pending Withdrawals</small><b class="yellow" id="pendingWithdrawals">0</b><div class="bar"><i id="barPending" style="width:0%;background:#FB923C"></i></div></div>
 </div>
-
 <div class="big-card">
-<b>💰 Money Report</b>
-<div class="report-row"><span>Total Coins Distributed (Users ke paas)</span><b id="rCoins">0 Coins</b></div>
+<b>Money Report</b>
+<div class="report-row"><span>Total Coins Distributed (With Users)</span><b id="rCoins">0 Coins</b></div>
 <div class="report-row"><span>Total PKR Value of Coins</span><b id="rPKR">Rs 0</b></div>
 <div class="report-row"><span>Approved Withdrawals (Coins)</span><b id="rApprovedCoins">0 Coins</b></div>
 <div class="report-row"><span>Approved Withdrawals (PKR)</span><b id="rApprovedPKR">Rs 0</b></div>
 <div class="report-row"><span>Pending Withdrawals (PKR)</span><b class="yellow" id="rPendingPKR">Rs 0</b></div>
 <div class="report-row"><span>Rejected Withdrawals</span><b class="red" id="rRejected">0</b></div>
 </div>
-
 <div class="big-card">
-<b>👥 Users Report</b>
+<b>Users Report</b>
 <div class="report-row"><span>Total Users</span><b id="uTotal">0</b></div>
 <div class="report-row"><span>Active Users</span><b class="green" id="uActive">0</b></div>
 <div class="report-row"><span>Suspended Users</span><b class="red" id="uSuspended">0</b></div>
-<div class="report-row"><span>Referred Users (Kisi ke Code se aaye)</span><b id="uReferred">0</b></div>
-<div class="report-row"><span>Direct Users (Khud aaye)</span><b id="uDirect">0</b></div>
+<div class="report-row"><span>Referred Users (Joined With Code)</span><b id="uReferred">0</b></div>
+<div class="report-row"><span>Direct Users (Joined Directly)</span><b id="uDirect">0</b></div>
 </div>
-
 <div class="big-card">
-<b>🎮 Content Report</b>
+<b>Content Report</b>
 <div class="report-row"><span>Total Games</span><b id="cGames">0</b></div>
 <div class="report-row"><span>Active Games</span><b class="green" id="cGamesActive">0</b></div>
 <div class="report-row"><span>Total Tasks</span><b id="cTasks">0</b></div>
 <div class="report-row"><span>Active Tasks</span><b class="green" id="cTasksActive">0</b></div>
 </div>
-
 <p style="color:#94A3B8;font-size:12px;text-align:center;margin-top:12px">Last Updated: <span id="lastUpdated">Loading...</span></p>
 </div>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-checkLogin();
-
-function barPct(val, max){
-  if(max === 0) return 5;
-  return Math.max(5, Math.min(100, Math.round((val / max) * 100)));
+const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
+async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
+let coinRate = 0.1;
+function barPct(val, max){ if(max===0) return 5; return Math.max(5, Math.min(100, Math.round((val/max)*100))); }
+function updateTotal(){
+  const u=parseInt(document.getElementById('totalUsers').innerText||0);
+  const w=parseInt(document.getElementById('totalWallets').innerText||0);
+  const g=parseInt(document.getElementById('totalGames').innerText||0);
+  const t=parseInt(document.getElementById('totalTasks').innerText||0);
+  const wd=parseInt(document.getElementById('totalWithdrawals').innerText||0);
+  document.getElementById('totalRecords').innerText=u+w+g+t+wd;
 }
+function updateTime(){ document.getElementById('lastUpdated').innerText=new Date().toLocaleString(); }
 
-auth.onAuthStateChanged((user)=>{
-  if(!user) return;
+auth.onAuthStateChanged(async (user)=>{
+  if(!user){ window.location.href='index.html'; return; }
+  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
+  try{
+    const doc=await db.collection('users').doc(user.uid).get();
+    const data=doc.exists?doc.data():{};
+    if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; }
+  }catch(e){ window.location.href='index.html'; return; }
 
-  // 1. USERS - Live
+  // Load PKR Rate from Settings - Default 0.1
+  try{
+    const rDoc=await db.collection('settings').doc('rates').get();
+    if(rDoc.exists && rDoc.data().coinRate) coinRate=rDoc.data().coinRate;
+  }catch(e){}
+
   db.collection('users').onSnapshot((snap)=>{
-    let totalCoins = 0, active = 0, suspended = 0, referred = 0, direct = 0;
-    snap.forEach(doc=>{
-      const d = doc.data();
-      totalCoins += (d.coins || 0);
-      if(d.status === 'suspended' || d.suspended === true) suspended++;
-      else active++;
-      if(d.referredBy) referred++; else direct++;
-    });
-    const totalUsers = snap.size;
-    document.getElementById('totalUsers').innerText = totalUsers;
-    document.getElementById('totalWallets').innerText = totalUsers; // Har user = 1 wallet
-    document.getElementById('totalCoins').innerText = totalCoins;
-    document.getElementById('totalPKR').innerText = 'Rs ' + Math.floor(totalCoins * 0.1);
-    document.getElementById('rCoins').innerText = totalCoins + ' Coins';
-    document.getElementById('rPKR').innerText = 'Rs ' + Math.floor(totalCoins * 0.1);
-    document.getElementById('uTotal').innerText = totalUsers;
-    document.getElementById('uActive').innerText = active;
-    document.getElementById('uSuspended').innerText = suspended;
-    document.getElementById('uReferred').innerText = referred;
-    document.getElementById('uDirect').innerText = direct;
-    document.getElementById('barUsers').style.width = barPct(totalUsers, totalUsers) + '%';
-    document.getElementById('barWallets').style.width = barPct(totalUsers, totalUsers) + '%';
-    updateTotal();
-    updateTime();
+    let totalCoins=0, active=0, suspended=0, referred=0, direct=0;
+    snap.forEach(doc=>{ const d=doc.data(); totalCoins+=(d.coins||0); if(d.status==='suspended'||d.suspended===true) suspended++; else active++; if(d.referredBy) referred++; else direct++; });
+    const totalUsers=snap.size;
+    document.getElementById('totalUsers').innerText=totalUsers;
+    document.getElementById('totalWallets').innerText=totalUsers;
+    document.getElementById('totalCoins').innerText=totalCoins;
+    document.getElementById('totalPKR').innerText='Rs '+Math.floor(totalCoins*coinRate);
+    document.getElementById('rCoins').innerText=totalCoins+' Coins';
+    document.getElementById('rPKR').innerText='Rs '+Math.floor(totalCoins*coinRate);
+    document.getElementById('uTotal').innerText=totalUsers;
+    document.getElementById('uActive').innerText=active;
+    document.getElementById('uSuspended').innerText=suspended;
+    document.getElementById('uReferred').innerText=referred;
+    document.getElementById('uDirect').innerText=direct;
+    document.getElementById('barUsers').style.width=barPct(totalUsers,totalUsers)+'%';
+    document.getElementById('barWallets').style.width=barPct(totalUsers,totalUsers)+'%';
+    updateTotal(); updateTime();
   });
-
-  // 2. GAMES - Live
   db.collection('games').onSnapshot((snap)=>{
-    let active = 0;
-    snap.forEach(doc=>{ if((doc.data().status||'active')==='active') active++; });
-    document.getElementById('totalGames').innerText = snap.size;
-    document.getElementById('cGames').innerText = snap.size;
-    document.getElementById('cGamesActive').innerText = active;
-    document.getElementById('barGames').style.width = barPct(snap.size, 10) + '%';
-    updateTotal();
-    updateTime();
+    let active=0; snap.forEach(doc=>{ if((doc.data().status||'active')==='active') active++; });
+    document.getElementById('totalGames').innerText=snap.size;
+    document.getElementById('cGames').innerText=snap.size;
+    document.getElementById('cGamesActive').innerText=active;
+    document.getElementById('barGames').style.width=barPct(snap.size,10)+'%';
+    updateTotal(); updateTime();
   });
-
-  // 3. TASKS - Live
   db.collection('tasks').onSnapshot((snap)=>{
-    let active = 0;
-    snap.forEach(doc=>{ if((doc.data().status||'active')==='active') active++; });
-    document.getElementById('totalTasks').innerText = snap.size;
-    document.getElementById('cTasks').innerText = snap.size;
-    document.getElementById('cTasksActive').innerText = active;
-    document.getElementById('barTasks').style.width = barPct(snap.size, 10) + '%';
-    updateTotal();
-    updateTime();
+    let active=0; snap.forEach(doc=>{ if((doc.data().status||'active')==='active') active++; });
+    document.getElementById('totalTasks').innerText=snap.size;
+    document.getElementById('cTasks').innerText=snap.size;
+    document.getElementById('cTasksActive').innerText=active;
+    document.getElementById('barTasks').style.width=barPct(snap.size,10)+'%';
+    updateTotal(); updateTime();
   });
-
-  // 4. WITHDRAWALS - Live
   db.collection('withdrawals').onSnapshot((snap)=>{
-    let pending = 0, approvedCoins = 0, pendingPKR = 0, rejected = 0;
-    snap.forEach(doc=>{
-      const d = doc.data();
-      const st = (d.status||'pending').toLowerCase();
-      if(st === 'pending') { pending++; pendingPKR += Math.floor((d.coins||0) * 0.1); }
-      if(st === 'approved' || st === 'paid') approvedCoins += (d.coins||0);
-      if(st === 'rejected') rejected++;
-    });
-    document.getElementById('totalWithdrawals').innerText = snap.size;
-    document.getElementById('pendingWithdrawals').innerText = pending;
-    document.getElementById('rApprovedCoins').innerText = approvedCoins + ' Coins';
-    document.getElementById('rApprovedPKR').innerText = 'Rs ' + Math.floor(approvedCoins * 0.1);
-    document.getElementById('rPendingPKR').innerText = 'Rs ' + pendingPKR;
-    document.getElementById('rRejected').innerText = rejected;
-    document.getElementById('barWithdrawals').style.width = barPct(snap.size, 10) + '%';
-    document.getElementById('barPending').style.width = barPct(pending, Math.max(1, snap.size)) + '%';
-    updateTotal();
-    updateTime();
+    let pending=0, approvedCoins=0, pendingPKR=0, rejected=0;
+    snap.forEach(doc=>{ const d=doc.data(); const st=(d.status||'pending').toLowerCase(); if(st==='pending'){ pending++; pendingPKR+=Math.floor((d.coins||0)*coinRate); } if(st==='approved'||st==='paid') approvedCoins+=(d.coins||0); if(st==='rejected') rejected++; });
+    document.getElementById('totalWithdrawals').innerText=snap.size;
+    document.getElementById('pendingWithdrawals').innerText=pending;
+    document.getElementById('rApprovedCoins').innerText=approvedCoins+' Coins';
+    document.getElementById('rApprovedPKR').innerText='Rs '+Math.floor(approvedCoins*coinRate);
+    document.getElementById('rPendingPKR').innerText='Rs '+pendingPKR;
+    document.getElementById('rRejected').innerText=rejected;
+    document.getElementById('barWithdrawals').style.width=barPct(snap.size,10)+'%';
+    document.getElementById('barPending').style.width=barPct(pending,Math.max(1,snap.size))+'%';
+    updateTotal(); updateTime();
   });
 });
-
-function updateTotal(){
-  const u = parseInt(document.getElementById('totalUsers').innerText||0);
-  const w = parseInt(document.getElementById('totalWallets').innerText||0);
-  const g = parseInt(document.getElementById('totalGames').innerText||0);
-  const t = parseInt(document.getElementById('totalTasks').innerText||0);
-  const wd = parseInt(document.getElementById('totalWithdrawals').innerText||0);
-  document.getElementById('totalRecords').innerText = u + w + g + t + wd;
-}
-function updateTime(){
-  document.getElementById('lastUpdated').innerText = new Date().toLocaleString();
-}
 </script>
 </body>
-  </html>
+                                                      </html>

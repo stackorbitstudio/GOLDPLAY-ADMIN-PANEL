@@ -31,6 +31,11 @@ button:disabled{opacity:0.6;cursor:not-allowed}
 .btn-suspend{background:#7F1D1D;color:#FECACA}
 .btn-activate{background:#14532D;color:#4ADE80}
 .btn-del{background:#111;color:#fff;border:1px solid #334155}
+.btn-approve{background:#16A34A;color:#fff}
+.btn-reject{background:#DC2626;color:#fff}
+.btn-paid{background:#2563EB;color:#fff}
+.btn-toggle-on{background:#14532D;color:#4ADE80}
+.btn-toggle-off{background:#7F1D1D;color:#FECACA}
 
 /* --- Stats --- */
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -44,9 +49,24 @@ button:disabled{opacity:0.6;cursor:not-allowed}
 .usercard{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:14px;margin-bottom:12px}
 .avatar{width:44px;height:44px;border-radius:50%;background:#7C3AED;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;flex-shrink:0;color:#fff}
 .pill{padding:4px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#14532D;color:#4ADE80;display:inline-block;margin-top:4px}
+.pill.pending{background:#422006;color:#FACC15}
+.pill.approved{background:#14532D;color:#4ADE80}
+.pill.rejected{background:#7F1D1D;color:#FECACA}
+.pill.paid{background:#1E3A8A;color:#93C5FD}
 .coin-badge{background:#422006;color:#FACC15;padding:4px 10px;border-radius:20px;font-weight:800;font-size:12px;display:inline-block;margin-top:4px}
 .ref-card{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:14px;margin-bottom:12px}
-.rate-card{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:14px;margin-bottom:12px}
+
+/* --- New Pages - Withdraw / Games / Tasks / Rates / Reports / Settings --- */
+.w-card{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:16px;margin-top:12px;color:#fff}
+.game-card{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:16px;margin-top:12px;color:#fff}
+.task-card{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:16px;margin-top:12px;color:#fff}
+.rate-card{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:14px;margin-bottom:12px;color:#fff}
+.big-card{background:#141B26;border:1px solid #1E293B;border-radius:14px;padding:18px;margin-top:12px;color:#fff}
+.report-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1E293B;font-size:13px;gap:10px}
+.report-row:last-child{border-bottom:none}
+.history-item{background:#0B0F14;border:1px solid #2A3542;border-radius:10px;padding:10px;margin-top:8px;font-size:12px;color:#CBD5E1}
+.info-row{display:flex;gap:20px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#94A3B8}
+.info-row b{color:#fff;font-size:13px}
 
 /* --- Filter / Search --- */
 .filter{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
@@ -54,7 +74,7 @@ button:disabled{opacity:0.6;cursor:not-allowed}
 .filter button.active{background:#22C55E;color:#000;border-color:#22C55E}
 .search-input{width:100%;padding:12px;border-radius:10px;border:1px solid #2A3542;margin-top:10px;font-size:14px;outline:none;background:#0B0F14;color:#fff}
 
-/* --- Modal - FIXED: Ab Dark Theme me bhi saaf dikhega --- */
+/* --- Modal - Dark Theme --- */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
 .modal.show{display:flex}
 .modal-box{background:#141B26;border:1px solid #334155;border-radius:16px;padding:20px;width:100%;max-width:380px;color:#fff}
@@ -73,4 +93,4 @@ button:disabled{opacity:0.6;cursor:not-allowed}
   .top{padding:12px}
   .flex{flex-direction:column;align-items:flex-start}
   .flex button{width:100%;margin-top:8px}
-}
+            }

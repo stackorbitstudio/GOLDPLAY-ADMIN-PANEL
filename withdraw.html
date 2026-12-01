@@ -80,7 +80,7 @@ function renderWithdraws() {
     if (currentFilter !== 'all' && status !== currentFilter) return false;
     if (!q) return true;
     return w.id.toLowerCase().includes(q) ||
-           (d.userId || '').toLowerCase().includes(q) ||
+           (d.userId || d.uid || '').toLowerCase().includes(q) ||
            (d.userName || d.name || '').toLowerCase().includes(q) ||
            (d.userEmail || d.email || '').toLowerCase().includes(q) ||
            String(d.coins || d.amount || '').includes(q) ||
@@ -98,8 +98,8 @@ function renderWithdraws() {
   filtered.forEach(w => {
     const d = w.data;
     const status = (d.status || 'pending').toLowerCase();
-    const coins = d.coins || d.amount || 0;
-    const pkr = d.pkr || d.amountPKR || Math.floor(coins / 10);
+    const coins = d.coins || 0;
+    const pkr = d.pkr || d.amountPKR || d.amount || Math.floor(coins / 10);
     const dateStr = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : 'Unknown';
     const name = d.userName || d.name || d.userEmail || d.email || 'Unknown User';
     html += `<div class="w-card">
@@ -111,29 +111,66 @@ function renderWithdraws() {
         <span>Coins<br><b>🪙 ${coins}</b></span>
         <span>PKR Amount<br><b>Rs ${pkr}</b></span>
         <span>Method<br><b>${d.method || d.paymentMethod || '-'}</b></span>
-        <span>Account / Number<br><b>${d.account || d.accountNumber || d.phone || d.number || '-'}</b></span>
+        <span>Account / Number<br><b>${d.account || d.accNum || d.accountNumber || '-'}</b></span>
+        <span>Account Name<br><b>${d.accountName || d.accName || '-'}</b></span>
         <span>Date<br><b>${dateStr}</b></span>
       </div>
       ${status === 'pending' ? `
         <button class="btn-small btn-approve" onclick="updateStatus('${w.id}','approved')">✅ Approve</button>
-        <button class="btn-small btn-reject" onclick="updateStatus('${w.id}','rejected')">❌ Reject</button>
+        <button class="btn-small btn-reject" onclick="updateStatus('${w.id}','rejected')">❌ Reject + Refund Coins</button>
       ` : ''}
       ${status === 'approved' ? `
         <button class="btn-small btn-paid" onclick="updateStatus('${w.id}','paid')">💸 Mark as Paid</button>
-        <button class="btn-small btn-reject" onclick="updateStatus('${w.id}','rejected')">❌ Reject</button>
+        <button class="btn-small btn-reject" onclick="updateStatus('${w.id}','rejected')">❌ Reject + Refund Coins</button>
       ` : ''}
     </div>`;
   });
   document.getElementById('withdrawList').innerHTML = html;
 }
 
+// ✅ NEW CODE - Reject par Coins Wapis
 async function updateStatus(id, newStatus) {
-  if (!confirm('Change status to ' + newStatus.toUpperCase() + '?')) return;
+  if (newStatus === 'rejected') {
+    if (!confirm('Reject karne par user ke coins wapis aa jayenge. Continue?')) return;
+  } else {
+    if (!confirm('Change status to ' + newStatus.toUpperCase() + '?')) return;
+  }
   try {
-    await db.collection('withdrawals').doc(id).update({
+    const wRef = db.collection('withdrawals').doc(id);
+    const wDoc = await wRef.get();
+    if (!wDoc.exists) { alert('Request not found'); return; }
+    const wData = wDoc.data();
+    const oldStatus = (wData.status || 'pending').toLowerCase();
+    const userId = wData.userId || wData.uid;
+    const coins = wData.coins || 0;
+
+    // Agar Reject hai aur pehle se Rejected nahi hai, to coins wapis karo
+    // Taake dobara Reject dabane par dobara coins na mil jayen
+    if (newStatus === 'rejected' && oldStatus !== 'rejected' && userId && coins > 0) {
+      const userRef = db.collection('users').doc(userId);
+      const userDoc = await userRef.get();
+      if (userDoc.exists) {
+        const u = userDoc.data();
+        const currentCoins = Math.max(u.coins || 0, u.balance || 0, u.totalCoins || 0, u.wallet || 0);
+        const newTotal = currentCoins + coins;
+        await userRef.update({
+          coins: newTotal,
+          balance: newTotal,
+          totalCoins: newTotal,
+          wallet: newTotal
+        });
+      }
+    }
+
+    await wRef.update({
       status: newStatus,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      refunded: newStatus === 'rejected' ? true : false
     });
+
+    if (newStatus === 'rejected') {
+      alert('Rejected! ' + coins + ' Coins user ko wapis kar diye gaye.');
+    }
   } catch(e) { alert(e.message); }
 }
 
@@ -156,7 +193,7 @@ auth.onAuthStateChanged((user) => {
     document.getElementById('rejectedReq').innerText = rejected;
     renderWithdraws();
   }, (err) => {
-    document.getElementById('withdrawList').innerHTML = '<div class="card" style="text-align:center"><b>Collection Not Found</b><p style="color:#94A3B8;font-size:13px">Website se abhi tak koi Withdraw request nahi aayi, ya Website wali withdraw.html me withdrawals collection nahi bana. ' + err.message + '</p></div>';
+    document.getElementById('withdrawList').innerHTML = '<div class="card" style="text-align:center"><b>Collection Not Found</b><p style="color:#94A3B8;font-size:13px">' + err.message + '</p></div>';
   });
 });
 </script>

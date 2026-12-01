@@ -13,143 +13,144 @@
 .modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
 .modal.show{display:flex}
 .modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:380px;color:#111}
-.modal-box input,.modal-box select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:6px 0;font-size:14px}
+.modal-box input,.modal-box select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:6px 0;font-size:14px;box-sizing:border-box}
 </style>
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
 <div class="page">
-<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<a class="back" href="dashboard.html">Back to Dashboard</a>
 <h2>Games Management</h2>
-<p style="color:#94A3B8;font-size:13px">Create, manage and control platform games. Website se live jurra hua.</p>
+<p style="color:#94A3B8;font-size:13px">Create, manage and control platform games. Live from Website.</p>
 <button class="btn-green" onclick="openGameModal()">+ Add New Game</button><br><br>
-
 <div class="statgrid">
 <div class="stat"><small>Total Games</small><b id="totalGames">0</b></div>
 <div class="stat"><small>Active</small><b class="green" id="activeGames">0</b></div>
 <div class="stat"><small>Inactive</small><b class="red" id="inactiveGames">0</b></div>
 </div><br>
-
 <div id="gamesList" style="color:#94A3B8;font-size:13px">Loading games...</div>
 </div>
-
-<!-- Add / Edit Game Modal -->
 <div class="modal" id="gameModal"><div class="modal-box">
 <h3 style="margin:0" id="modalTitle">Add New Game</h3>
 <input type="hidden" id="editGameId">
 <input id="gameName" placeholder="Game Name e.g. Lucky Spin">
 <input id="gameReward" type="number" placeholder="Reward Coins e.g. 50">
-<input id="gameMin" type="number" placeholder="Min Coins (Spin / Scratch ke liye) e.g. 10">
+<input id="gameMin" type="number" placeholder="Min Coins e.g. 10">
 <input id="gameMax" type="number" placeholder="Max Coins e.g. 100">
 <input id="gameDesc" placeholder="Description e.g. Spin daily and win coins">
 <select id="gameStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
 <button class="btn-green" style="width:100%;padding:12px" onclick="saveGame()">Save Game</button>
 <button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeGameModal()">Cancel</button>
 </div></div>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-checkLogin();
-let allGames = [];
+const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
+async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
 
+let allGames = [];
 function openGameModal(id){
-  document.getElementById('editGameId').value = '';
-  document.getElementById('modalTitle').innerText = 'Add New Game';
-  document.getElementById('gameName').value = '';
-  document.getElementById('gameReward').value = '';
-  document.getElementById('gameMin').value = '';
-  document.getElementById('gameMax').value = '';
-  document.getElementById('gameDesc').value = '';
-  document.getElementById('gameStatus').value = 'active';
+  document.getElementById('editGameId').value='';
+  document.getElementById('modalTitle').innerText='Add New Game';
+  document.getElementById('gameName').value='';
+  document.getElementById('gameReward').value='';
+  document.getElementById('gameMin').value='';
+  document.getElementById('gameMax').value='';
+  document.getElementById('gameDesc').value='';
+  document.getElementById('gameStatus').value='active';
   if(id){
-    const g = allGames.find(x => x.id === id);
+    const g=allGames.find(x=>x.id===id);
     if(g){
-      document.getElementById('editGameId').value = id;
-      document.getElementById('modalTitle').innerText = 'Edit Game';
-      document.getElementById('gameName').value = g.data.name || '';
-      document.getElementById('gameReward').value = g.data.reward || '';
-      document.getElementById('gameMin').value = g.data.minReward || '';
-      document.getElementById('gameMax').value = g.data.maxReward || '';
-      document.getElementById('gameDesc').value = g.data.description || '';
-      document.getElementById('gameStatus').value = g.data.status || 'active';
+      document.getElementById('editGameId').value=id;
+      document.getElementById('modalTitle').innerText='Edit Game';
+      document.getElementById('gameName').value=g.data.name||'';
+      document.getElementById('gameReward').value=g.data.reward||'';
+      document.getElementById('gameMin').value=g.data.minReward||'';
+      document.getElementById('gameMax').value=g.data.maxReward||'';
+      document.getElementById('gameDesc').value=g.data.description||'';
+      document.getElementById('gameStatus').value=g.data.status||'active';
     }
   }
   document.getElementById('gameModal').classList.add('show');
 }
 function closeGameModal(){ document.getElementById('gameModal').classList.remove('show'); }
 
+async function saveGameHistory(gameId, oldData, type, newData){
+  try{
+    await db.collection('games').doc(gameId).collection('history').add({
+      type:type, oldData:oldData, newData:newData||{},
+      changedBy:auth.currentUser?auth.currentUser.email:ALLOWED_ADMIN_EMAIL,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(e){ console.error(e); }
+}
+
 async function saveGame(){
-  const id = document.getElementById('editGameId').value;
-  const name = document.getElementById('gameName').value.trim();
-  const reward = parseInt(document.getElementById('gameReward').value) || 0;
-  const minR = parseInt(document.getElementById('gameMin').value) || 0;
-  const maxR = parseInt(document.getElementById('gameMax').value) || reward;
-  const desc = document.getElementById('gameDesc').value.trim();
-  const status = document.getElementById('gameStatus').value;
+  const id=document.getElementById('editGameId').value;
+  const name=document.getElementById('gameName').value.trim();
+  const reward=parseInt(document.getElementById('gameReward').value)||0;
+  const minR=parseInt(document.getElementById('gameMin').value)||0;
+  const maxR=parseInt(document.getElementById('gameMax').value)||reward;
+  const desc=document.getElementById('gameDesc').value.trim();
+  const status=document.getElementById('gameStatus').value;
   if(!name){ alert('Enter Game Name'); return; }
   try{
-    const data = { name: name, reward: reward, minReward: minR, maxReward: maxR, description: desc, status: status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    const data={ name:name, reward:reward, minReward:minR, maxReward:maxR, description:desc, status:status, updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
     if(id){
+      const old=allGames.find(x=>x.id===id);
+      await saveGameHistory(id, old?old.data:{}, 'GAME_UPDATE', data);
       await db.collection('games').doc(id).update(data);
     } else {
-      data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
       await db.collection('games').add(data);
     }
     closeGameModal();
   }catch(e){ alert(e.message); }
 }
-
 async function toggleGame(id, currentStatus){
-  const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+  const newStatus=currentStatus==='active'?'inactive':'active';
   try{
-    await db.collection('games').doc(id).update({ status: newStatus });
+    const old=allGames.find(x=>x.id===id);
+    await saveGameHistory(id, old?old.data:{}, 'GAME_STATUS_CHANGE', {status:newStatus});
+    await db.collection('games').doc(id).update({ status:newStatus, updatedAt:firebase.firestore.FieldValue.serverTimestamp() });
   }catch(e){ alert(e.message); }
 }
-
 async function deleteGame(id){
-  if(!confirm('Delete this game? Website se bhi hat jayega.')) return;
-  try{ await db.collection('games').doc(id).delete(); }catch(e){ alert(e.message); }
+  if(!confirm('Delete this game? It will be removed from Website also.')) return;
+  try{
+    const old=allGames.find(x=>x.id===id);
+    await saveGameHistory(id, old?old.data:{}, 'GAME_DELETED', {});
+    await db.collection('games').doc(id).delete();
+  }catch(e){ alert(e.message); }
 }
-
 function renderGames(){
-  if(allGames.length === 0){
-    document.getElementById('gamesList').innerHTML = '<div class="card"><b>No Games Found</b><p style="color:#94A3B8;font-size:13px">+ Add New Game dabake pehla game banao.</p></div>';
-    return;
-  }
-  let html = '';
+  if(allGames.length===0){ document.getElementById('gamesList').innerHTML='<div class="card"><b>No Games Found</b><p style="color:#94A3B8;font-size:13px">Click + Add New Game to create first game.</p></div>'; return; }
+  let html='';
   allGames.forEach(g=>{
-    const d = g.data;
-    const status = d.status || 'active';
-    const rewardText = d.maxReward && d.minReward ? `${d.minReward}-${d.maxReward} Coins` : `${d.reward || 0} Coins`;
-    html += `<div class="game-card"><div class="flex"><div><b>🎮 ${d.name}</b><br><small style="color:#64748B">${rewardText} • ${d.description || ''}</small><br><span class="pill" style="background:${status==='active'?'#DCFCE7;color:#166534':'#FEE2E2;color:#991B1B'}">${status.toUpperCase()}</span></div><div>
-      <button class="btn-small ${status==='active'?'btn-toggle-on':'btn-toggle-off'}" onclick="toggleGame('${g.id}','${status}')">${status==='active'?'✅ Active':'⏸️ Inactive'}</button>
-      <button class="btn-small" style="background:#FEF3C7" onclick="openGameModal('${g.id}')">✏️ Edit</button>
-      <button class="btn-small btn-del" onclick="deleteGame('${g.id}')">🗑️ Delete</button>
-    </div></div></div>`;
+    const d=g.data; const status=d.status||'active';
+    const rewardText=d.maxReward && d.minReward ? `${d.minReward}-${d.maxReward} Coins` : `${d.reward||0} Coins`;
+    html+=`<div class="game-card"><div class="flex"><div><b>${d.name}</b><br><small style="color:#64748B">${rewardText} - ${d.description||''}</small><br><span class="pill" style="background:${status==='active'?'#DCFCE7;color:#166534':'#FEE2E2;color:#991B1B'}">${status.toUpperCase()}</span></div><div><button class="btn-small ${status==='active'?'btn-toggle-on':'btn-toggle-off'}" onclick="toggleGame('${g.id}','${status}')">${status==='active'?'Active':'Inactive'}</button><button class="btn-small" style="background:#FEF3C7" onclick="openGameModal('${g.id}')">Edit</button><button class="btn-small btn-del" onclick="deleteGame('${g.id}')">Delete</button></div></div></div>`;
   });
-  document.getElementById('gamesList').innerHTML = html;
+  document.getElementById('gamesList').innerHTML=html;
 }
-
-auth.onAuthStateChanged((user)=>{
-  if(!user) return;
+auth.onAuthStateChanged(async (user)=>{
+  if(!user){ window.location.href='index.html'; return; }
+  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
+  try{
+    const doc=await db.collection('users').doc(user.uid).get();
+    const data=doc.exists?doc.data():{};
+    if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; }
+  }catch(e){ window.location.href='index.html'; return; }
   db.collection('games').orderBy('createdAt','desc').onSnapshot((snap)=>{
-    allGames = [];
-    let active = 0, inactive = 0;
-    snap.forEach(doc=>{
-      allGames.push({ id: doc.id, data: doc.data() });
-      if((doc.data().status||'active')==='active') active++; else inactive++;
-    });
-    document.getElementById('totalGames').innerText = snap.size;
-    document.getElementById('activeGames').innerText = active;
-    document.getElementById('inactiveGames').innerText = inactive;
+    allGames=[]; let active=0,inactive=0;
+    snap.forEach(doc=>{ allGames.push({id:doc.id,data:[STRIPPED] if((doc.data().status||'active')==='active') active++; else inactive++; });
+    document.getElementById('totalGames').innerText=snap.size;
+    document.getElementById('activeGames').innerText=active;
+    document.getElementById('inactiveGames').innerText=inactive;
     renderGames();
-  }, ()=>{
-    // Agar games collection abhi nahi hai to default 3 games bana do
-    document.getElementById('gamesList').innerHTML = '<div class="card"><b>No Games Found</b><p style="color:#94A3B8;font-size:13px">+ Add New Game dabake pehla game banao.</p></div>';
-  });
+  },()=>{ document.getElementById('gamesList').innerHTML='<div class="card"><b>No Games Found</b><p style="color:#94A3B8;font-size:13px">Click + Add New Game to create first game.</p></div>'; });
 });
 </script>
 </body>

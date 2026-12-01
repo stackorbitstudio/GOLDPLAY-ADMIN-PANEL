@@ -1,6 +1,111 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Referral - GoldPlay Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Referral - GoldPlay Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.search-input{width:100%;padding:12px;border-radius:10px;border:1px solid #E2E8F0;margin-top:10px;font-size:14px;outline:none}
+.ref-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
+</style>
+</head>
+<body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page"><a class="back" href="dashboard.html">← Back to Dashboard</a><h2>Referral Management</h2><p style="color:#94A3B8;font-size:13px">Monitor the five-level referral network.</p>
-<div class="statgrid"><div class="stat"><small>Total Referrals</small><b>0</b></div><div class="stat"><small>Active</small><b class="green">0</b></div><div class="stat"><small>Pending</small><b class="yellow">0</b></div><div class="stat"><small>Inactive</small><b class="red">0</b></div></div><br>
-<div class="card"><b>Level Distribution</b><div class="statgrid" style="margin-top:10px"><div class="stat"><small>Level 1</small><b>0</b></div><div class="stat"><small>Level 2</small><b>0</b></div><div class="stat"><small>Level 3</small><b>0</b></div><div class="stat"><small>Level 4</small><b>0</b></div></div></div>
-</div><script src="app.js"></script><script>checkLogin()</script></body></html>
+<div class="page">
+<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<h2>Referral Management</h2>
+<p style="color:#94A3B8;font-size:13px">Simple Referral - Kisne kisko invite kiya. Live from Website.</p>
+
+<div class="statgrid">
+<div class="stat"><small>Total Referrals</small><b id="totalRefs">0</b></div>
+<div class="stat"><small>Users With Referral Code</small><b class="green" id="withCode">0</b></div>
+<div class="stat"><small>Direct Users (No Referral)</small><b class="yellow" id="directUsers">0</b></div>
+<div class="stat"><small>Total Users</small><b id="totalUsers">0</b></div>
+</div><br>
+
+<div class="card">
+<b>🏆 Top Referrers</b>
+<div id="topReferrers" style="margin-top:10px;color:#94A3B8;font-size:13px">Loading...</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+<b>All Referral Relationships</b>
+<input id="searchInput" class="search-input" placeholder="Search by name, email, referral code..." oninput="renderRefs()">
+<div id="refsList" style="margin-top:12px;color:#94A3B8;font-size:13px">Loading referrals...</div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+checkLogin();
+let allUsers = [];
+
+function renderRefs(){
+  const q = (document.getElementById('searchInput').value||'').toLowerCase();
+  let filtered = allUsers.filter(u=>{
+    if(!q) return true;
+    return (u.data.name||'').toLowerCase().includes(q) ||
+           (u.data.email||'').toLowerCase().includes(q) ||
+           (u.data.referralCode||u.data.myReferralCode||'').toLowerCase().includes(q) ||
+           (u.data.referredBy||'').toLowerCase().includes(q);
+  });
+  if(filtered.length === 0){
+    document.getElementById('refsList').innerHTML = '<p>No referral data found.</p>';
+    return;
+  }
+  let countMap = {};
+  allUsers.forEach(u=>{ if(u.data.referredBy) countMap[u.data.referredBy] = (countMap[u.data.referredBy]||0)+1; });
+  let html = '';
+  filtered.forEach(u=>{
+    const d = u.data;
+    const myCode = d.referralCode || d.myReferralCode || '-';
+    const myCount = countMap[myCode] || countMap[u.id] || 0;
+    html += `<div class="ref-card">
+      <div style="display:flex;justify-content:space-between"><div><b>👤 ${d.name||'User'}</b><br><small style="color:#64748B">${d.email||''}<br>UID: ${u.id}</small></div><b style="color:#7C3AED">👥 ${myCount} Invited</b></div>
+      <div style="display:flex;gap:20px;margin-top:10px;font-size:12px;color:#64748B;flex-wrap:wrap">
+        <span>My Referral Code<br><b style="color:#111">${myCode}</b></span>
+        <span>Invited By<br><b style="color:#111">${d.referredBy || 'Direct / No Referral'}</b></span>
+        <span>Coins<br><b style="color:#111">🪙 ${d.coins||0}</b></span>
+      </div>
+    </div>`;
+  });
+  document.getElementById('refsList').innerHTML = html;
+}
+
+auth.onAuthStateChanged((user)=>{
+  if(!user) return;
+  db.collection('users').onSnapshot((snap)=>{
+    allUsers = [];
+    snap.forEach(doc=> allUsers.push({ id: doc.id, data: doc.data() }));
+    let withCode = 0, referred = 0, direct = 0;
+    let countMap = {};
+    allUsers.forEach(u=>{
+      if(u.data.referralCode || u.data.myReferralCode) withCode++;
+      if(u.data.referredBy){ referred++; countMap[u.data.referredBy] = (countMap[u.data.referredBy]||0)+1; }
+      else direct++;
+    });
+    document.getElementById('totalRefs').innerText = referred;
+    document.getElementById('withCode').innerText = withCode;
+    document.getElementById('directUsers').innerText = direct;
+    document.getElementById('totalUsers').innerText = snap.size;
+    let sorted = Object.entries(countMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    if(sorted.length===0){
+      document.getElementById('topReferrers').innerHTML = '<p>No referrals yet.</p>';
+    } else {
+      let html = '';
+      sorted.forEach(([code, count], idx)=>{
+        const owner = allUsers.find(u=> (u.data.referralCode||u.data.myReferralCode)===code || u.id===code);
+        const name = owner ? (owner.data.name||owner.data.email) : code;
+        html += `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1F5F9"><span><b>#${idx+1} ${name}</b><br><small style="color:#94A3B8">Code: ${code}</small></span><b style="color:#7C3AED">${count} Referrals</b></div>`;
+      });
+      document.getElementById('topReferrers').innerHTML = html;
+    }
+    renderRefs();
+  });
+});
+</script>
+</body>
+  </html>

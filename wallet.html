@@ -10,16 +10,18 @@
 .btn-small{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-left:5px}
 .btn-add{background:#DCFCE7;color:#166534}
 .btn-remove{background:#FEE2E2;color:#991B1B}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
+.btn-view{background:#DBEAFE;color:#1E40AF}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px;overflow-y:auto}
 .modal.show{display:flex}
-.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:360px;color:#111}
-.modal-box input{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin:8px 0}
+.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:380px;color:#111;max-height:90vh;overflow-y:auto}
+.modal-box input{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin:8px 0;box-sizing:border-box}
+.history-item{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-top:8px;font-size:12px}
 </style>
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
 <div class="page">
-<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<a class="back" href="dashboard.html">Back to Dashboard</a>
 <h2>Wallet Management</h2>
 <p style="color:#94A3B8;font-size:13px">Monitor user wallets and stored coin balances. Live from Website.</p>
 <div class="statgrid">
@@ -39,8 +41,16 @@
 <h3 style="margin:0">Adjust Wallet</h3>
 <p id="coinModalUser" style="color:#666;font-size:13px"></p>
 <input type="number" id="coinAmount" placeholder="Enter coins e.g. 100 or -100">
+<input id="coinReason" placeholder="Reason for change (for history)">
 <button class="btn-small" style="width:100%;padding:12px;background:#16A34A;color:#fff" onclick="saveCoins()">Save</button>
 <button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeCoinModal()">Cancel</button>
+</div></div>
+
+<!-- Wallet History Modal -->
+<div class="modal" id="historyModal"><div class="modal-box">
+<div class="flex"><h3 style="margin:0">Wallet History</h3><button class="btn-small" onclick="closeHistory()">Close</button></div>
+<p style="color:#666;font-size:12px">Old records are never deleted. Only Admin can see this.</p>
+<div id="historyList">Loading...</div>
 </div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -48,75 +58,91 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-checkLogin();
+const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
+async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
+
 let allWallets = [];
 let selectedUserId = null, selectedCoins = 0;
+function fmtDate(ts){ return ts && ts.toDate ? ts.toDate().toLocaleString() : 'Unknown'; }
+
+async function saveHistory(uid, oldData, type, reason, newData){
+  try{
+    await db.collection('users').doc(uid).collection('history').add({
+      type: type,
+      reason: reason || 'Admin Update',
+      oldData: oldData,
+      newData: newData || {},
+      changedBy: auth.currentUser ? auth.currentUser.email : ALLOWED_ADMIN_EMAIL,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(e){ console.error('History Save Failed', e); }
+}
 
 function renderWallets(){
-  const q = (document.getElementById('searchInput').value||'').toLowerCase();
-  let filtered = allWallets.filter(w=>{
-    if(!q) return true;
-    return (w.data.name||'').toLowerCase().includes(q) ||
-           (w.data.email||'').toLowerCase().includes(q) ||
-           w.id.toLowerCase().includes(q) ||
-           String(w.data.coins||0).includes(q);
-  });
-  if(filtered.length===0){
-    document.getElementById('walletsList').innerHTML = '<p>No wallets found.</p>';
-    return;
-  }
-  let html = '';
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  let filtered=allWallets.filter(w=>{ if(!q) return true; return (w.data.name||'').toLowerCase().includes(q)||(w.data.email||'').toLowerCase().includes(q)||w.id.toLowerCase().includes(q)||String(w.data.coins||0).includes(q); });
+  if(filtered.length===0){ document.getElementById('walletsList').innerHTML='<p>No wallets found.</p>'; return; }
+  let html='';
   filtered.forEach(w=>{
-    const d = w.data;
-    const coins = d.coins || 0;
-    const pkr = Math.floor(coins * 0.1);
-    html += `<div class="w-card">
-      <div class="flex"><small>WALLET OWNER<br><b>${d.name||'User'}</b><br><span style="color:#94A3B8">${d.email||''}<br>UID: ${w.id}</span></small>
-      <div>
-        <button class="btn-small btn-add" onclick="openCoinModal('${w.id}','${(d.name||'').replace(/'/g,'')}',${coins})">+ / - Coins</button>
-      </div></div>
-      <div style="background:#052E16;padding:12px;border-radius:10px;margin-top:10px;display:flex;justify-content:space-between">
-        <span><small>Coin Balance</small><b class="green" style="display:block;font-size:20px">🪙 ${coins} Coins</b></span>
-        <span style="text-align:right"><small>PKR Value</small><b class="green" style="display:block;font-size:20px">Rs ${pkr}</b></span>
-      </div>
+    const d=w.data; const coins=d.coins||0; const pkr=Math.floor(coins*0.1);
+    html+=`<div class="w-card">
+    <div class="flex"><small>WALLET OWNER<br><b>${d.name||'User'}</b><br><span style="color:#94A3B8">${d.email||''}<br>UID: ${w.id}</span></small><div><button class="btn-small btn-add" onclick="openCoinModal('${w.id}','${(d.name||'').replace(/'/g,'')}',${coins})">+ / - Coins</button></div></div>
+    <div style="background:#052E16;padding:12px;border-radius:10px;margin-top:10px;display:flex;justify-content:space-between"><span><small>Coin Balance</small><b class="green" style="display:block;font-size:20px">${coins} Coins</b></span><span style="text-align:right"><small>PKR Value</small><b class="green" style="display:block;font-size:20px">Rs ${pkr}</b></span></div>
+    <div style="margin-top:10px"><button class="btn-small btn-view" onclick="openHistory('${w.id}')">View Wallet History</button></div>
     </div>`;
   });
-  document.getElementById('walletsList').innerHTML = html;
+  document.getElementById('walletsList').innerHTML=html;
 }
 
-function openCoinModal(uid, name, coins){
-  selectedUserId = uid; selectedCoins = coins;
-  document.getElementById('coinModalUser').innerText = name + ' - Current: ' + coins + ' Coins';
-  document.getElementById('coinAmount').value = '';
-  document.getElementById('coinModal').classList.add('show');
-}
+function openCoinModal(uid,name,coins){ selectedUserId=uid; selectedCoins=coins; document.getElementById('coinModalUser').innerText=name+' - Current: '+coins+' Coins'; document.getElementById('coinAmount').value=''; document.getElementById('coinReason').value=''; document.getElementById('coinModal').classList.add('show'); }
 function closeCoinModal(){ document.getElementById('coinModal').classList.remove('show'); }
+
 async function saveCoins(){
-  const amt = parseInt(document.getElementById('coinAmount').value);
+  const amt=parseInt(document.getElementById('coinAmount').value);
   if(isNaN(amt)){ alert('Enter valid coins'); return; }
-  const newTotal = selectedCoins + amt;
-  if(newTotal < 0){ alert('Coins cannot go below 0'); return; }
+  const newTotal=selectedCoins+amt;
+  if(newTotal<0){ alert('Coins cannot go below 0'); return; }
+  const found=allWallets.find(w=>w.id===selectedUserId);
+  const oldData=found?found.data:{coins:selectedCoins};
+  const reason=document.getElementById('coinReason').value.trim()||'Wallet Adjusted By Admin';
   try{
-    await db.collection('users').doc(selectedUserId).update({
-      coins: newTotal, balance: newTotal, totalCoins: newTotal, wallet: newTotal
-    });
-    alert('Wallet Updated to ' + newTotal + ' Coins');
+    await saveHistory(selectedUserId, oldData, 'WALLET_UPDATE', reason, {coins:newTotal});
+    await db.collection('users').doc(selectedUserId).update({ coins:newTotal, balance:newTotal, totalCoins:newTotal, wallet:newTotal, updatedAt:firebase.firestore.FieldValue.serverTimestamp() });
+    alert('Wallet Updated to '+newTotal+' Coins');
     closeCoinModal();
   }catch(e){ alert(e.message); }
 }
 
-auth.onAuthStateChanged((user)=>{
-  if(!user) return;
-  db.collection('users').onSnapshot((snap)=>{
-    allWallets = [];
-    let totalCoins = 0;
+async function openHistory(uid){
+  document.getElementById('historyModal').classList.add('show');
+  document.getElementById('historyList').innerHTML='Loading...';
+  try{
+    const snap=await db.collection('users').doc(uid).collection('history').orderBy('createdAt','desc').limit(50).get();
+    if(snap.empty){ document.getElementById('historyList').innerHTML='<p>No history yet.</p>'; return; }
+    let html='';
     snap.forEach(doc=>{
-      allWallets.push({ id: doc.id, data: doc.data() });
-      totalCoins += (doc.data().coins || 0);
+      const h=doc.data();
+      html+=`<div class="history-item"><b>${h.type||'Update'} - ${fmtDate(h.createdAt)}</b><br>Reason: ${h.reason||'-'}<br>By: ${h.changedBy||'-'}<br><small>Old Coins: ${h.oldData?h.oldData.coins:''} | New Coins: ${h.newData?h.newData.coins:''}</small></div>`;
     });
-    document.getElementById('totalWallets').innerText = snap.size;
-    document.getElementById('combinedCoins').innerText = totalCoins;
-    document.getElementById('combinedPKR').innerText = 'Rs ' + Math.floor(totalCoins * 0.1);
+    document.getElementById('historyList').innerHTML=html;
+  }catch(e){ document.getElementById('historyList').innerText='Failed: '+e.message; }
+}
+function closeHistory(){ document.getElementById('historyModal').classList.remove('show'); }
+
+auth.onAuthStateChanged(async (user)=>{
+  if(!user){ window.location.href='index.html'; return; }
+  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
+  try{
+    const doc=await db.collection('users').doc(user.uid).get();
+    const data=doc.exists?doc.data():{};
+    if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; }
+  }catch(e){ window.location.href='index.html'; return; }
+  db.collection('users').onSnapshot((snap)=>{
+    allWallets=[]; let totalCoins=0;
+    snap.forEach(doc=>{ allWallets.push({id:doc.id,data:doc.data()}); totalCoins+=(doc.data().coins||0); });
+    document.getElementById('totalWallets').innerText=snap.size;
+    document.getElementById('combinedCoins').innerText=totalCoins;
+    document.getElementById('combinedPKR').innerText='Rs '+Math.floor(totalCoins*0.1);
     renderWallets();
   });
 });

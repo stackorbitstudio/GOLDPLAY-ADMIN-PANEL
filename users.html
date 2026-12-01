@@ -15,16 +15,24 @@
 .btn-suspend{background:#FEE2E2;color:#991B1B}
 .btn-activate{background:#DCFCE7;color:#166534}
 .btn-del{background:#111;color:#fff}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
+.btn-view{background:#DBEAFE;color:#1E40AF}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px;overflow-y:auto}
 .modal.show{display:flex}
-.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:360px;color:#111}
-.modal-box input{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin:8px 0}
+.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:420px;color:#111;max-height:90vh;overflow-y:auto}
+.modal-box input,.modal-box select{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin:8px 0;box-sizing:border-box}
+.profile-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1F5F9;font-size:13px}
+.profile-row b{color:#111}
+.history-item{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-top:8px;font-size:12px}
+.history-item b{color:#111}
+.tabs{display:flex;gap:8px;margin-top:12px}
+.tabs button{flex:1;padding:9px;border:none;border-radius:8px;background:#F1F5F9;font-weight:700;cursor:pointer}
+.tabs button.active{background:#111;color:#fff}
 </style>
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
 <div class="page">
-<a class="back" href="dashboard.html">← Back to Dashboard</a>
+<a class="back" href="dashboard.html">Back to Dashboard</a>
 <h2>User Management</h2>
 <p style="color:#94A3B8;font-size:13px">Monitor and manage registered platform users. Live from Website.</p>
 <div class="statgrid">
@@ -47,11 +55,34 @@
 <div id="usersList" style="color:#94A3B8;font-size:13px">Loading users from Website...</div>
 </div>
 
-<!-- Add Coins Modal -->
+<!-- Profile Modal -->
+<div class="modal" id="profileModal"><div class="modal-box">
+<div class="flex"><h3 style="margin:0" id="profileTitle">User Profile</h3><button class="btn-small" onclick="closeProfile()">Close</button></div>
+<div class="tabs">
+<button id="tab-profile" class="active" onclick="showTab('profile')">Profile</button>
+<button id="tab-history" onclick="showTab('history')">Update History</button>
+</div>
+<div id="profileTab"></div>
+<div id="historyTab" style="display:none"><div id="historyList">Loading history...</div></div>
+<div id="editTab" style="display:none">
+<h4 style="margin:14px 0 4px">Edit Profile</h4>
+<input id="editName" placeholder="Full Name">
+<input id="editPhone" placeholder="Phone Number">
+<input id="editCountry" placeholder="Country">
+<input id="editCoins" type="number" placeholder="Coins">
+<select id="editStatus"><option value="active">Active</option><option value="suspended">Suspended</option><option value="pending">Pending</option></select>
+<input id="editReason" placeholder="Reason for update (for history)">
+<button class="btn-green btn-small" style="width:100%;padding:12px" onclick="saveProfileEdit()">Save Changes + Save History</button>
+<button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="showTab('profile')">Cancel</button>
+</div>
+</div></div>
+
+<!-- Coins Modal -->
 <div class="modal" id="coinModal"><div class="modal-box">
 <h3 style="margin:0">Add / Remove Coins</h3>
 <p id="coinModalUser" style="color:#666;font-size:13px"></p>
 <input type="number" id="coinAmount" placeholder="Enter coins e.g. 100 or -100">
+<input id="coinReason" placeholder="Reason (for history)">
 <button class="btn-green btn-small" style="width:100%;padding:12px" onclick="saveCoins()">Save Coins</button>
 <button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeCoinModal()">Cancel</button>
 </div></div>
@@ -61,115 +92,182 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-checkLogin();
+const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
+async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
+
 let allUsers = [];
 let currentFilter = 'all';
 let selectedUserId = null;
 let selectedUserCoins = 0;
+let currentProfileUser = null;
 
-function setFilter(f) {
-  currentFilter = f;
-  document.querySelectorAll('.filter button').forEach(b => b.classList.remove('active'));
-  document.getElementById('f-' + f).classList.add('active');
-  renderUsers();
-}
-function getStatus(d) {
-  if (d.status === 'suspended' || d.suspended === true) return 'suspended';
-  if (d.status === 'pending') return 'pending';
-  return 'active';
-}
-function renderUsers() {
-  const q = (document.getElementById('searchInput').value || '').toLowerCase();
-  let filtered = allUsers.filter(u => {
-    const d = u.data;
-    if (currentFilter !== 'all' && getStatus(d) !== currentFilter) return false;
-    if (!q) return true;
-    return (d.name || '').toLowerCase().includes(q) || (d.email || '').toLowerCase().includes(q) || u.id.toLowerCase().includes(q);
-  });
-  document.getElementById('showingText').innerText = 'Showing ' + filtered.length + ' of ' + allUsers.length;
-  if (filtered.length === 0) { document.getElementById('usersList').innerHTML = '<p>No users found.</p>'; return; }
-  let html = '';
-  filtered.forEach(u => {
-    const d = u.data;
-    const status = getStatus(d);
-    const letter = (d.name || d.email || 'U').charAt(0).toUpperCase();
-    const dateStr = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleDateString() : 'Unknown';
-    const pillColor = status === 'suspended' ? 'background:#FEE2E2;color:#991B1B' : status === 'pending' ? 'background:#FEF3C7;color:#92400E' : 'background:#DCFCE7;color:#166534';
-    const pkr = Math.floor((d.coins||0) * 0.1);
-    html += `<div class="usercard">
-      <div class="flex">
-        <div style="display:flex;gap:10px">
-          <div class="avatar">${letter}</div>
-          <div><b>${d.name || 'No Name'}</b><br>
-          <small style="color:#94A3B8">${d.email || ''}<br>UID: ${u.id}</small><br>
-          <span class="pill" style="${pillColor}">${status.toUpperCase()}</span>
-          <span class="coin-badge">🪙 ${d.coins || 0} Coins (Rs ${pkr})</span>
-          </div>
-        </div>
-        <button class="btn-green" onclick="openCoinModal('${u.id}','${(d.name || '').replace(/'/g,'')}',${d.coins || 0})">Coins + / -</button>
-      </div>
-      <div style="display:flex;gap:20px;margin-top:12px;font-size:12px;color:#94A3B8;flex-wrap:wrap">
-        <span>Country<br><b style="color:#fff">${d.country || 'Pakistan'}</b></span>
-        <span>Referral Code<br><b style="color:#fff">${d.referralCode || d.myReferralCode || '-'}</b></span>
-        <span>Referred By<br><b style="color:#fff">${d.referredBy || '-'}</b></span>
-        <span>Registered<br><b style="color:#fff">${dateStr}</b></span>
-      </div>
-      <div style="margin-top:12px">
-        ${status === 'suspended' ? `<button class="btn-small btn-activate" onclick="setUserStatus('${u.id}','active')">✅ Activate User</button>` : `<button class="btn-small btn-suspend" onclick="setUserStatus('${u.id}','suspended')">🚫 Suspend User</button>`}
-        <button class="btn-small btn-del" onclick="deleteUser('${u.id}','${(d.name||'').replace(/'/g,'')}')">🗑️ Delete User</button>
-      </div>
-    </div>`;
-  });
-  document.getElementById('usersList').innerHTML = html;
-}
-function openCoinModal(uid, name, coins) {
-  selectedUserId = uid; selectedUserCoins = coins;
-  document.getElementById('coinModalUser').innerText = name + ' - Current: ' + coins + ' Coins';
-  document.getElementById('coinAmount').value = '';
-  document.getElementById('coinModal').classList.add('show');
-}
-function closeCoinModal() { document.getElementById('coinModal').classList.remove('show'); }
+function setFilter(f){ currentFilter=f; document.querySelectorAll('.filter button').forEach(b=>b.classList.remove('active')); document.getElementById('f-'+f).classList.add('active'); renderUsers(); }
+function getStatus(d){ if(d.status==='suspended'||d.suspended===true) return 'suspended'; if(d.status==='pending') return 'pending'; return 'active'; }
+function fmtDate(ts){ return ts && ts.toDate ? ts.toDate().toLocaleString() : 'Unknown'; }
 
-// ✅ FIXED: wallet field bhi update hoga, taake Wallet page bhi sync rahe
-async function saveCoins() {
-  const amt = parseInt(document.getElementById('coinAmount').value);
-  if (isNaN(amt)) { alert('Enter valid coins'); return; }
-  const newTotal = selectedUserCoins + amt;
-  if (newTotal < 0) { alert('Coins cannot go below 0'); return; }
-  try {
-    await db.collection('users').doc(selectedUserId).update({ coins: newTotal, balance: newTotal, totalCoins: newTotal, wallet: newTotal });
-    alert('Coins Updated to ' + newTotal);
-    closeCoinModal();
-  } catch(e) { alert(e.message); }
-}
-async function setUserStatus(uid, status) {
-  if (!confirm('Change user status to ' + status + '?')) return;
-  try { await db.collection('users').doc(uid).update({ status: status, suspended: status === 'suspended' }); } catch(e) { alert(e.message); }
-}
-async function deleteUser(uid, name){
-  if(!confirm('Delete ' + name + ' permanently? Iska Firestore record delete ho jayega. Auth se manually delete karna hoga.')) return;
+// Save Old Record To History Before Any Update - Old record never deleted
+async function saveHistory(uid, oldData, type, reason, newData){
   try{
-    await db.collection('users').doc(uid).delete();
-    alert('User deleted from Firestore');
+    await db.collection('users').doc(uid).collection('history').add({
+      type: type,
+      reason: reason || 'Admin Update',
+      oldData: oldData,
+      newData: newData || {},
+      changedBy: auth.currentUser ? auth.currentUser.email : ALLOWED_ADMIN_EMAIL,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(e){ console.error('History Save Failed', e); }
+}
+
+function renderUsers(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  let filtered=allUsers.filter(u=>{
+    const d=u.data;
+    if(currentFilter!=='all' && getStatus(d)!==currentFilter) return false;
+    if(!q) return true;
+    return (d.name||'').toLowerCase().includes(q)||(d.email||'').toLowerCase().includes(q)||u.id.toLowerCase().includes(q);
+  });
+  document.getElementById('showingText').innerText='Showing '+filtered.length+' of '+allUsers.length;
+  if(filtered.length===0){ document.getElementById('usersList').innerHTML='<p>No users found.</p>'; return; }
+  let html='';
+  filtered.forEach(u=>{
+    const d=u.data; const status=getStatus(d);
+    const letter=(d.name||d.email||'U').charAt(0).toUpperCase();
+    const dateStr=fmtDate(d.createdAt);
+    const pillColor=status==='suspended'?'background:#FEE2E2;color:#991B1B':status==='pending'?'background:#FEF3C7;color:#92400E':'background:#DCFCE7;color:#166534';
+    const pkr=Math.floor((d.coins||0)*0.1);
+    html+=`<div class="usercard">
+    <div class="flex"><div style="display:flex;gap:10px"><div class="avatar">${letter}</div><div><b>${d.name||'No Name'}</b><br><small style="color:#94A3B8">${d.email||''}<br>UID: ${u.id}</small><br><span class="pill" style="${pillColor}">${status.toUpperCase()}</span> <span class="coin-badge">${d.coins||0} Coins (Rs ${pkr})</span></div></div><button class="btn-green" onclick="openCoinModal('${u.id}','${(d.name||'').replace(/'/g,'')}',${d.coins||0})">Coins + / -</button></div>
+    <div style="display:flex;gap:20px;margin-top:12px;font-size:12px;color:#94A3B8;flex-wrap:wrap"><span>Country<br><b style="color:#fff">${d.country||'Pakistan'}</b></span><span>Referral Code<br><b style="color:#fff">${d.referralCode||d.myReferralCode||'-'}</b></span><span>Referred By<br><b style="color:#fff">${d.referredBy||'-'}</b></span><span>Registered<br><b style="color:#fff">${dateStr}</b></span></div>
+    <div style="margin-top:12px">
+    <button class="btn-small btn-view" onclick="openProfile('${u.id}')">View Full Profile</button>
+    ${status==='suspended'?`<button class="btn-small btn-activate" onclick="setUserStatus('${u.id}','active')">Activate User</button>`:`<button class="btn-small btn-suspend" onclick="setUserStatus('${u.id}','suspended')">Suspend User</button>`}
+    <button class="btn-small btn-del" onclick="deleteUser('${u.id}','${(d.name||'').replace(/'/g,'')}')">Delete User</button>
+    </div></div>`;
+  });
+  document.getElementById('usersList').innerHTML=html;
+}
+
+async function openProfile(uid){
+  const found=allUsers.find(u=>u.id===uid);
+  if(!found) return;
+  currentProfileUser=found;
+  const d=found.data;
+  document.getElementById('profileTitle').innerText=d.name||'User Profile';
+  document.getElementById('profileTab').innerHTML=`
+  <div class="profile-row"><span>Full Name</span><b>${d.name||'-'}</b></div>
+  <div class="profile-row"><span>Email</span><b>${d.email||'-'}</b></div>
+  <div class="profile-row"><span>Phone</span><b>${d.phone||d.phoneNumber||'-'}</b></div>
+  <div class="profile-row"><span>Country</span><b>${d.country||'Pakistan'}</b></div>
+  <div class="profile-row"><span>Coins</span><b>${d.coins||0}</b></div>
+  <div class="profile-row"><span>Wallet / Balance</span><b>${d.wallet||d.balance||d.coins||0}</b></div>
+  <div class="profile-row"><span>Status</span><b>${getStatus(d).toUpperCase()}</b></div>
+  <div class="profile-row"><span>Referral Code</span><b>${d.referralCode||d.myReferralCode||'-'}</b></div>
+  <div class="profile-row"><span>Referred By</span><b>${d.referredBy||'-'}</b></div>
+  <div class="profile-row"><span>Total Referrals</span><b>${d.totalReferrals||0}</b></div>
+  <div class="profile-row"><span>UID</span><b style="font-size:11px">${found.id}</b></div>
+  <div class="profile-row"><span>Registered</span><b>${fmtDate(d.createdAt)}</b></div>
+  <div class="profile-row"><span>Last Updated</span><b>${fmtDate(d.updatedAt)}</b></div>
+  <button class="btn-green btn-small" style="width:100%;padding:12px;margin-top:12px" onclick="showEdit()">Edit Profile</button>`;
+  document.getElementById('editName').value=d.name||'';
+  document.getElementById('editPhone').value=d.phone||d.phoneNumber||'';
+  document.getElementById('editCountry').value=d.country||'';
+  document.getElementById('editCoins').value=d.coins||0;
+  document.getElementById('editStatus').value=getStatus(d);
+  document.getElementById('editReason').value='';
+  showTab('profile');
+  document.getElementById('profileModal').classList.add('show');
+  loadHistory(uid);
+}
+function closeProfile(){ document.getElementById('profileModal').classList.remove('show'); }
+function showTab(tab){
+  document.getElementById('profileTab').style.display=tab==='profile'?'block':'none';
+  document.getElementById('historyTab').style.display=tab==='history'?'block':'none';
+  document.getElementById('editTab').style.display=tab==='edit'?'block':'none';
+  document.getElementById('tab-profile').classList.toggle('active',tab==='profile');
+  document.getElementById('tab-history').classList.toggle('active',tab==='history');
+}
+function showEdit(){ showTab('edit'); }
+
+async function loadHistory(uid){
+  try{
+    const snap=await db.collection('users').doc(uid).collection('history').orderBy('createdAt','desc').limit(50).get();
+    if(snap.empty){ document.getElementById('historyList').innerHTML='<p>No history yet. Old records will appear here after first update.</p>'; return; }
+    let html='';
+    snap.forEach(doc=>{
+      const h=doc.data();
+      html+=`<div class="history-item"><b>${h.type||'Update'} - ${fmtDate(h.createdAt)}</b><br>Reason: ${h.reason||'-'}<br>By: ${h.changedBy||'-'}<br><small>Old Coins: ${h.oldData?h.oldData.coins:''} | Old Name: ${h.oldData?h.oldData.name:''} | Old Status: ${h.oldData?h.oldData.status:''}</small></div>`;
+    });
+    document.getElementById('historyList').innerHTML=html;
+  }catch(e){ document.getElementById('historyList').innerText='History load failed: '+e.message; }
+}
+
+async function saveProfileEdit(){
+  if(!currentProfileUser) return;
+  const uid=currentProfileUser.id;
+  const oldData=currentProfileUser.data;
+  const newData={ name:document.getElementById('editName').value.trim(), phone:document.getElementById('editPhone').value.trim(), country:document.getElementById('editCountry').value.trim(), coins:parseInt(document.getElementById('editCoins').value)||0, status:document.getElementById('editStatus').value, updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
+  const reason=document.getElementById('editReason').value.trim()||'Profile Edited By Admin';
+  try{
+    await saveHistory(uid, oldData, 'PROFILE_UPDATE', reason, newData);
+    await db.collection('users').doc(uid).update({ ...newData, balance:newData.coins, wallet:newData.coins, suspended:newData.status==='suspended' });
+    alert('Profile Updated. Old record saved in History.');
+    closeProfile();
   }catch(e){ alert(e.message); }
 }
-auth.onAuthStateChanged((user) => {
-  if (!user) return;
-  db.collection('users').onSnapshot((snap) => {
-    allUsers = [];
-    let active = 0, suspended = 0, pending = 0;
-    snap.forEach((doc) => {
-      const d = doc.data(); allUsers.push({ id: doc.id, data: d });
-      const s = getStatus(d);
-      if (s === 'active') active++; if (s === 'suspended') suspended++; if (s === 'pending') pending++;
-    });
-    document.getElementById('totalUsers').innerText = snap.size;
-    document.getElementById('activeUsers').innerText = active;
-    document.getElementById('suspendedUsers').innerText = suspended;
-    document.getElementById('pendingUsers').innerText = pending;
+
+function openCoinModal(uid,name,coins){ selectedUserId=uid; selectedUserCoins=coins; document.getElementById('coinModalUser').innerText=name+' - Current: '+coins+' Coins'; document.getElementById('coinAmount').value=''; document.getElementById('coinReason').value=''; document.getElementById('coinModal').classList.add('show'); }
+function closeCoinModal(){ document.getElementById('coinModal').classList.remove('show'); }
+
+async function saveCoins(){
+  const amt=parseInt(document.getElementById('coinAmount').value);
+  if(isNaN(amt)){ alert('Enter valid coins'); return; }
+  const newTotal=selectedUserCoins+amt;
+  if(newTotal<0){ alert('Coins cannot go below 0'); return; }
+  const found=allUsers.find(u=>u.id===selectedUserId);
+  const oldData=found?found.data:{coins:selectedUserCoins};
+  const reason=document.getElementById('coinReason').value.trim()||'Coins Updated By Admin';
+  try{
+    await saveHistory(selectedUserId, oldData, 'COINS_UPDATE', reason, {coins:newTotal});
+    await db.collection('users').doc(selectedUserId).update({ coins:newTotal, balance:newTotal, totalCoins:newTotal, wallet:newTotal, updatedAt:firebase.firestore.FieldValue.serverTimestamp() });
+    alert('Coins Updated to '+newTotal);
+    closeCoinModal();
+  }catch(e){ alert(e.message); }
+}
+
+async function setUserStatus(uid,status){
+  if(!confirm('Change user status to '+status+'?')) return;
+  const found=allUsers.find(u=>u.id===uid);
+  const oldData=found?found.data:{};
+  try{
+    await saveHistory(uid, oldData, 'STATUS_UPDATE', 'Status changed to '+status, {status:status});
+    await db.collection('users').doc(uid).update({ status:status, suspended:status==='suspended', updatedAt:firebase.firestore.FieldValue.serverTimestamp() });
+  }catch(e){ alert(e.message); }
+}
+
+async function deleteUser(uid,name){
+  if(!confirm('Delete '+name+' permanently? Firestore record will be deleted. Auth must be deleted manually.')) return;
+  try{ await db.collection('users').doc(uid).delete(); alert('User deleted from Firestore'); }catch(e){ alert(e.message); }
+}
+
+auth.onAuthStateChanged(async (user)=>{
+  if(!user){ window.location.href='index.html'; return; }
+  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
+  try{
+    const doc=await db.collection('users').doc(user.uid).get();
+    const data=doc.exists?doc.data():{};
+    if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; }
+  }catch(e){ window.location.href='index.html'; return; }
+  db.collection('users').onSnapshot((snap)=>{
+    allUsers=[]; let active=0,suspended=0,pending=0;
+    snap.forEach((doc)=>{ const d=doc.data(); allUsers.push({id:doc.id,data:d}); const s=getStatus(d); if(s==='active')active++; if(s==='suspended')suspended++; if(s==='pending')pending++; });
+    document.getElementById('totalUsers').innerText=snap.size;
+    document.getElementById('activeUsers').innerText=active;
+    document.getElementById('suspendedUsers').innerText=suspended;
+    document.getElementById('pendingUsers').innerText=pending;
     renderUsers();
   });
 });
 </script>
 </body>
-  </html>
+                                                            </html>

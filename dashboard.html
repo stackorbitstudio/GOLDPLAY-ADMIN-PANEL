@@ -24,34 +24,30 @@
 <div class="logo">GOLD<span>PLAY</span><div style="font-size:11px;color:#94A3B8;font-weight:400">Administration Dashboard</div></div>
 <button class="btn-dark" onclick="logout()">Logout</button>
 </div>
-
 <div class="welcome">
 <small style="color:#94A3B8">Welcome, Administrator</small>
 <div style="font-weight:800;margin:4px 0" id="adminEmail">Loading...</div>
 <small class="green">Admin access verified successfully.</small>
 </div>
-
 <div class="stats-grid">
-<div class="stat blue"><b id="totalUsers">0</b><small>👥 Total Users</small></div>
-<div class="stat green"><b id="totalCoins">0</b><small>🪙 Total Coins in System</small></div>
-<div class="stat orange"><b id="pendingWithdraw">0</b><small>⏳ Pending Withdrawals</small></div>
-<div class="stat red"><b id="totalWithdraw">0</b><small>💸 Total Withdraw Requests</small></div>
+<div class="stat blue"><b id="totalUsers">0</b><small>Total Users</small></div>
+<div class="stat green"><b id="totalCoins">0</b><small>Total Coins in System</small></div>
+<div class="stat orange"><b id="pendingWithdraw">0</b><small>Pending Withdrawals</small></div>
+<div class="stat red"><b id="totalWithdraw">0</b><small>Total Withdraw Requests</small></div>
 </div>
-
 <div style="padding:16px 16px 0"><b>Control Center</b></div>
 <div class="grid2">
-<a href="users.html" style="text-decoration:none;color:#fff"><div class="mod"><b>User Management</b><br><small>Open Module →</small></div></a>
-<a href="wallet.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Wallet Management</b><br><small>Open Module →</small></div></a>
-<a href="withdraw.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Withdrawal Management</b><br><small>Open Module →</small></div></a>
-<a href="games.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Games Management</b><br><small>Open Module →</small></div></a>
-<a href="tasks.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Tasks Management</b><br><small>Open Module →</small></div></a>
-<a href="rates.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Coin Conversion Rates</b><br><small>Open Module →</small></div></a>
-<a href="reports.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Reports & Analytics</b><br><small>Open Module →</small></div></a>
-<a href="settings.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Platform Settings</b><br><small>Open Module →</small></div></a>
+<a href="users.html" style="text-decoration:none;color:#fff"><div class="mod"><b>User Management</b><br><small>Open Module</small></div></a>
+<a href="wallet.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Wallet Management</b><br><small>Open Module</small></div></a>
+<a href="withdraw.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Withdrawal Management</b><br><small>Open Module</small></div></a>
+<a href="games.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Games Management</b><br><small>Open Module</small></div></a>
+<a href="tasks.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Tasks Management</b><br><small>Open Module</small></div></a>
+<a href="rates.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Coin Conversion Rates</b><br><small>Open Module</small></div></a>
+<a href="reports.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Reports & Analytics</b><br><small>Open Module</small></div></a>
+<a href="settings.html" style="text-decoration:none;color:#fff"><div class="mod"><b>Platform Settings</b><br><small>Open Module</small></div></a>
 </div>
-
 <div class="recent">
-<b>🆕 Latest Users</b>
+<b>Latest Users</b>
 <div id="latestUsers" style="margin-top:8px;color:#94A3B8;font-size:13px">Loading users...</div>
 </div>
 
@@ -60,32 +56,69 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-checkLogin();
-auth.onAuthStateChanged((user) => {
-  if (!user) return;
+const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
+
+async function logout(){
+  try{ await auth.signOut(); }catch(e){}
+  window.location.href = 'index.html';
+}
+
+auth.onAuthStateChanged(async (user) => {
+  if(!user){
+    window.location.href = 'index.html';
+    return;
+  }
+
+  // 1. Gmail Check
+  if(user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()){
+    await auth.signOut();
+    window.location.href = 'index.html';
+    return;
+  }
+
+  // 2. Database Admin Check
+  try{
+    const doc = await db.collection('users').doc(user.uid).get();
+    const data = doc.exists ? doc.data() : {};
+    const isAdmin = data.role === 'admin' || data.isAdmin === true;
+    if(!isAdmin){
+      await auth.signOut();
+      window.location.href = 'index.html';
+      return;
+    }
+  }catch(e){
+    window.location.href = 'index.html';
+    return;
+  }
+
   document.getElementById('adminEmail').innerText = user.email;
+
   db.collection('users').orderBy('createdAt','desc').limit(5).onSnapshot((snap) => {
     let html = '';
     snap.forEach((doc) => {
       const d = doc.data();
       const dateStr = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleDateString() : '';
-      html += `<div class="user-row"><span>👤 ${d.name || d.email || 'User'}<br><small style="color:#94A3B8">${d.email || ''} • ${dateStr}</small></span><b style="color:#FACC15">🪙 ${d.coins || 0}</b></div>`;
+      html += `<div class="user-row"><span>${d.name || d.email || 'User'}<br><small style="color:#94A3B8">${d.email || ''} - ${dateStr}</small></span><b style="color:#FACC15">${d.coins || 0} Coins</b></div>`;
     });
     document.getElementById('latestUsers').innerHTML = html || 'No users yet';
   });
+
   db.collection('users').onSnapshot((snap) => {
     document.getElementById('totalUsers').innerText = snap.size;
     let totalCoins = 0;
     snap.forEach((doc) => { totalCoins += (doc.data().coins || 0); });
     document.getElementById('totalCoins').innerText = totalCoins;
   });
+
   db.collection('withdrawals').onSnapshot((snap) => {
     document.getElementById('totalWithdraw').innerText = snap.size;
     let pending = 0;
-    snap.forEach((doc) => { if ((doc.data().status || 'pending') === 'pending') pending++; });
+    snap.forEach((doc) => {
+      if((doc.data().status || 'pending') === 'pending') pending++;
+    });
     document.getElementById('pendingWithdraw').innerText = pending;
   });
 });
 </script>
 </body>
-</html>
+  </html>

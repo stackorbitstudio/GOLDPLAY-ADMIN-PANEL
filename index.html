@@ -1,4 +1,105 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GoldPlay Admin</title><link rel="stylesheet" href="style.css"></head><body>
-<div style="max-width:400px;margin:70px auto;padding:20px"><h1 style="text-align:center">GOLD<span style="color:#FACC15">PLAY</span></h1><p style="text-align:center;color:#94A3B8">Administration Dashboard</p>
-<div class="card"><input id="em" placeholder="Admin Email"><input id="ps" type="password" placeholder="Admin Password"><button class="btn-green" style="width:100%;padding:12px" onclick="login()">Login</button><p id="err" style="color:#F87171;display:none;text-align:center">Wrong Email / Password</p></div></div>
-<script src="app.js"></script></body></html>
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GoldPlay Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.login-wrap{max-width:400px;margin:70px auto;padding:20px}
+.logo-big{text-align:center;font-size:36px;font-weight:900}
+.logo-big span{color:#FACC15}
+.sub{text-align:center;color:#94A3B8;font-size:13px}
+.login-card{background:#fff;border-radius:16px;padding:20px;margin-top:16px;color:#111;box-shadow:0 10px 25px rgba(0,0,0,0.1)}
+.login-card input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0;font-size:14px;outline:none;box-sizing:border-box}
+.login-card input:focus{border-color:#7C3AED}
+.btn-login{width:100%;padding:13px;border:none;border-radius:10px;background:#16A34A;color:#fff;font-weight:900;font-size:14px;cursor:pointer}
+.btn-login:disabled{background:#94A3B8;cursor:not-allowed}
+.err{color:#DC2626;display:none;text-align:center;font-size:13px;margin-top:10px}
+.loading{display:none;text-align:center;color:#666;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="login-wrap">
+<h1 class="logo-big">GOLD<span>PLAY</span></h1>
+<p class="sub">Administration Dashboard</p>
+<div class="login-card">
+<input id="em" type="email" placeholder="Admin Email">
+<input id="ps" type="password" placeholder="Admin Password" onkeydown="if(event.key==='Enter') login()">
+<button class="btn-login" id="loginBtn" onclick="login()">Login</button>
+<p id="loading" class="loading">Checking...</p>
+<p id="err" class="err">Wrong Email / Password</p>
+<p style="text-align:center;color:#94A3B8;font-size:12px;margin-top:12px">Only Admin can login here.<br>Normal users cannot access Admin Panel.</p>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+async function login(){
+  const email = document.getElementById('em').value.trim();
+  const pass = document.getElementById('ps').value;
+  const errEl = document.getElementById('err');
+  const loadEl = document.getElementById('loading');
+  const btn = document.getElementById('loginBtn');
+
+  errEl.style.display = 'none';
+  if(!email || !pass){
+    errEl.innerText = 'Enter Email and Password';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true; loadEl.style.display = 'block';
+
+  try{
+    // 1. Firebase Auth Login
+    const cred = await auth.signInWithEmailAndPassword(email, pass);
+    const uid = cred.user.uid;
+
+    // 2. ✅ ADMIN CHECK - Sirf Admin hi andar jayega
+    // Firestore me users/{uid} me role === 'admin' hona chahiye
+    const doc = await db.collection('users').doc(uid).get();
+    const data = doc.exists ? doc.data() : {};
+    const isAdmin = data.role === 'admin' || data.isAdmin === true;
+
+    if(!isAdmin){
+      await auth.signOut();
+      errEl.innerText = 'Access Denied! You are not Admin.';
+      errEl.style.display = 'block';
+      btn.disabled = false; loadEl.style.display = 'none';
+      return;
+    }
+
+    // 3. Admin hai to Dashboard par bhejo
+    window.location.href = 'dashboard.html';
+
+  }catch(e){
+    console.error(e);
+    if(e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential'){
+      errEl.innerText = 'Wrong Email / Password';
+    } else if(e.code === 'auth/too-many-requests'){
+      errEl.innerText = 'Too many attempts. Thori der baad try karo.';
+    } else {
+      errEl.innerText = e.message;
+    }
+    errEl.style.display = 'block';
+    btn.disabled = false; loadEl.style.display = 'none';
+  }
+}
+
+// Agar pehle se Admin login hai to seedha Dashboard par bhejo
+auth.onAuthStateChanged(async (user)=>{
+  if(user){
+    try{
+      const doc = await db.collection('users').doc(user.uid).get();
+      if(doc.exists && (doc.data().role === 'admin' || doc.data().isAdmin === true)){
+        window.location.href = 'dashboard.html';
+      }
+    }catch(e){}
+  }
+});
+</script>
+</body>
+  </html>

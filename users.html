@@ -14,6 +14,7 @@
 .btn-add{background:#DCFCE7;color:#166534}
 .btn-suspend{background:#FEE2E2;color:#991B1B}
 .btn-activate{background:#DCFCE7;color:#166534}
+.btn-del{background:#111;color:#fff}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
 .modal.show{display:flex}
 .modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:360px;color:#111}
@@ -26,14 +27,12 @@
 <a class="back" href="dashboard.html">← Back to Dashboard</a>
 <h2>User Management</h2>
 <p style="color:#94A3B8;font-size:13px">Monitor and manage registered platform users. Live from Website.</p>
-
 <div class="statgrid">
 <div class="stat"><small>Total Users</small><b id="totalUsers">0</b></div>
 <div class="stat"><small>Active Users</small><b class="green" id="activeUsers">0</b></div>
 <div class="stat"><small>Suspended</small><b class="red" id="suspendedUsers">0</b></div>
 <div class="stat"><small>Pending</small><b class="yellow" id="pendingUsers">0</b></div>
 </div><br>
-
 <div class="card">
 <b>Find Users</b>
 <input id="searchInput" class="search-input" placeholder="Search by name, email, UID..." oninput="renderUsers()">
@@ -44,7 +43,6 @@
 <button id="f-pending" onclick="setFilter('pending')">Pending</button>
 </div>
 </div>
-
 <div class="flex"><b>Registered Users</b><small style="color:#94A3B8" id="showingText">Loading...</small></div><br>
 <div id="usersList" style="color:#94A3B8;font-size:13px">Loading users from Website...</div>
 </div>
@@ -75,49 +73,40 @@ function setFilter(f) {
   document.getElementById('f-' + f).classList.add('active');
   renderUsers();
 }
-
 function getStatus(d) {
   if (d.status === 'suspended' || d.suspended === true) return 'suspended';
   if (d.status === 'pending') return 'pending';
   return 'active';
 }
-
 function renderUsers() {
   const q = (document.getElementById('searchInput').value || '').toLowerCase();
   let filtered = allUsers.filter(u => {
     const d = u.data;
     if (currentFilter !== 'all' && getStatus(d) !== currentFilter) return false;
     if (!q) return true;
-    return (d.name || '').toLowerCase().includes(q) ||
-           (d.email || '').toLowerCase().includes(q) ||
-           u.id.toLowerCase().includes(q);
+    return (d.name || '').toLowerCase().includes(q) || (d.email || '').toLowerCase().includes(q) || u.id.toLowerCase().includes(q);
   });
-
   document.getElementById('showingText').innerText = 'Showing ' + filtered.length + ' of ' + allUsers.length;
-
-  if (filtered.length === 0) {
-    document.getElementById('usersList').innerHTML = '<p>No users found.</p>';
-    return;
-  }
-
+  if (filtered.length === 0) { document.getElementById('usersList').innerHTML = '<p>No users found.</p>'; return; }
   let html = '';
   filtered.forEach(u => {
     const d = u.data;
     const status = getStatus(d);
     const letter = (d.name || d.email || 'U').charAt(0).toUpperCase();
     const dateStr = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleDateString() : 'Unknown';
-    const pillColor = status === 'suspended' ? 'background:#FEE2E2;color:#991B1B' : status === 'pending' ? 'background:#FEF3C7;color:#92400E' : '';
+    const pillColor = status === 'suspended' ? 'background:#FEE2E2;color:#991B1B' : status === 'pending' ? 'background:#FEF3C7;color:#92400E' : 'background:#DCFCE7;color:#166534';
+    const pkr = Math.floor((d.coins||0) * 0.1);
     html += `<div class="usercard">
       <div class="flex">
         <div style="display:flex;gap:10px">
           <div class="avatar">${letter}</div>
           <div><b>${d.name || 'No Name'}</b><br>
           <small style="color:#94A3B8">${d.email || ''}<br>UID: ${u.id}</small><br>
-          <span class="pill" style="${pillColor}">${status.charAt(0).toUpperCase() + status.slice(1)}</span>
-          <span class="coin-badge">🪙 ${d.coins || 0} Coins</span>
+          <span class="pill" style="${pillColor}">${status.toUpperCase()}</span>
+          <span class="coin-badge">🪙 ${d.coins || 0} Coins (Rs ${pkr})</span>
           </div>
         </div>
-        <button class="btn-green" onclick="openCoinModal('${u.id}','${(d.name || '').replace(/'/g,'')} ',${d.coins || 0})">Coins + / -</button>
+        <button class="btn-green" onclick="openCoinModal('${u.id}','${(d.name || '').replace(/'/g,'')}',${d.coins || 0})">Coins + / -</button>
       </div>
       <div style="display:flex;gap:20px;margin-top:12px;font-size:12px;color:#94A3B8;flex-wrap:wrap">
         <span>Country<br><b style="color:#fff">${d.country || 'Pakistan'}</b></span>
@@ -126,57 +115,53 @@ function renderUsers() {
         <span>Registered<br><b style="color:#fff">${dateStr}</b></span>
       </div>
       <div style="margin-top:12px">
-        ${status === 'suspended'
-          ? `<button class="btn-small btn-activate" onclick="setUserStatus('${u.id}','active')">✅ Activate User</button>`
-          : `<button class="btn-small btn-suspend" onclick="setUserStatus('${u.id}','suspended')">🚫 Suspend User</button>`}
+        ${status === 'suspended' ? `<button class="btn-small btn-activate" onclick="setUserStatus('${u.id}','active')">✅ Activate User</button>` : `<button class="btn-small btn-suspend" onclick="setUserStatus('${u.id}','suspended')">🚫 Suspend User</button>`}
+        <button class="btn-small btn-del" onclick="deleteUser('${u.id}','${(d.name||'').replace(/'/g,'')}')">🗑️ Delete User</button>
       </div>
     </div>`;
   });
   document.getElementById('usersList').innerHTML = html;
 }
-
 function openCoinModal(uid, name, coins) {
-  selectedUserId = uid;
-  selectedUserCoins = coins;
+  selectedUserId = uid; selectedUserCoins = coins;
   document.getElementById('coinModalUser').innerText = name + ' - Current: ' + coins + ' Coins';
   document.getElementById('coinAmount').value = '';
   document.getElementById('coinModal').classList.add('show');
 }
-function closeCoinModal() {
-  document.getElementById('coinModal').classList.remove('show');
-}
+function closeCoinModal() { document.getElementById('coinModal').classList.remove('show'); }
+
+// ✅ FIXED: wallet field bhi update hoga, taake Wallet page bhi sync rahe
 async function saveCoins() {
   const amt = parseInt(document.getElementById('coinAmount').value);
   if (isNaN(amt)) { alert('Enter valid coins'); return; }
   const newTotal = selectedUserCoins + amt;
   if (newTotal < 0) { alert('Coins cannot go below 0'); return; }
   try {
-    await db.collection('users').doc(selectedUserId).update({
-      coins: newTotal, balance: newTotal, totalCoins: newTotal
-    });
+    await db.collection('users').doc(selectedUserId).update({ coins: newTotal, balance: newTotal, totalCoins: newTotal, wallet: newTotal });
     alert('Coins Updated to ' + newTotal);
     closeCoinModal();
   } catch(e) { alert(e.message); }
 }
 async function setUserStatus(uid, status) {
   if (!confirm('Change user status to ' + status + '?')) return;
-  try {
-    await db.collection('users').doc(uid).update({ status: status, suspended: status === 'suspended' });
-  } catch(e) { alert(e.message); }
+  try { await db.collection('users').doc(uid).update({ status: status, suspended: status === 'suspended' }); } catch(e) { alert(e.message); }
 }
-
+async function deleteUser(uid, name){
+  if(!confirm('Delete ' + name + ' permanently? Iska Firestore record delete ho jayega. Auth se manually delete karna hoga.')) return;
+  try{
+    await db.collection('users').doc(uid).delete();
+    alert('User deleted from Firestore');
+  }catch(e){ alert(e.message); }
+}
 auth.onAuthStateChanged((user) => {
   if (!user) return;
   db.collection('users').onSnapshot((snap) => {
     allUsers = [];
     let active = 0, suspended = 0, pending = 0;
     snap.forEach((doc) => {
-      const d = doc.data();
-      allUsers.push({ id: doc.id, data: d });
+      const d = doc.data(); allUsers.push({ id: doc.id, data: d });
       const s = getStatus(d);
-      if (s === 'active') active++;
-      if (s === 'suspended') suspended++;
-      if (s === 'pending') pending++;
+      if (s === 'active') active++; if (s === 'suspended') suspended++; if (s === 'pending') pending++;
     });
     document.getElementById('totalUsers').innerText = snap.size;
     document.getElementById('activeUsers').innerText = active;

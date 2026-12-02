@@ -55,27 +55,37 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-// FIX 1: ALLOWED_ADMIN_EMAIL dobara define NAHI kiya, wo app.js se aa raha hai
-// FIX 2: Firestore ka check ab wapis NAHI bhejega, sirf Gmail check karega
+// SECURITY WAPIS - ALLOWED_ADMIN_EMAIL dobara define NAHI kiya, wo app.js se aayega
+// Warna duplicate ki wajah se script marti hai
 async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href = 'index.html'; }
 
 auth.onAuthStateChanged(async (user) => {
   if(!user){ window.location.href = 'index.html'; return; }
-  // Sirf Gmail Check - yehi kaafi hai, Firestore ki wajah se wapis nahi bhejenge
+
+  // 1. Gmail Check - STRICT
   if(user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()){
     await auth.signOut();
     window.location.href = 'index.html';
     return;
   }
-  // Firestore me Admin banane ki koshish karo, fail ho to bhi Dashboard pe hi raho
+
+  // 2. Firestore ID Check - STRICT, WAPIS LAGAYA GAYA
+  // Sirf tab Dashboard khulega jab Firestore me isi UID ka Doc ho aur isAdmin / role admin ho
   try{
-    const ref = db.collection('users').doc(user.uid);
-    const doc = await ref.get();
+    const doc = await db.collection('users').doc(user.uid).get();
     const data = doc.exists ? doc.data() : {};
-    if(!(data.role === 'admin' || data.isAdmin === true)){
-      await ref.set({email:user.email, role:'admin', isAdmin:true}, {merge:true});
+    const isAdmin = data.role === 'admin' || data.isAdmin === true;
+    if(!doc.exists || !isAdmin){
+      await auth.signOut();
+      window.location.href = 'index.html';
+      return;
     }
-  }catch(e){ console.log('Firestore auto-fix fail, ignoring:', e); }
+  }catch(e){
+    // Firestore Rules / Network error ho to bhi andar nahi aane dena - SECURITY
+    await auth.signOut();
+    window.location.href = 'index.html';
+    return;
+  }
 
   document.getElementById('adminEmail').innerText = user.email;
   db.collection('users').orderBy('createdAt','desc').limit(5).onSnapshot((snap) => {

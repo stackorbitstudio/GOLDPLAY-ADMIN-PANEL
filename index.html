@@ -38,50 +38,70 @@
 <script>
 const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
 
+async function checkAdminAndGo(user){
+  if(!user) return false;
+  if(user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()){
+    await auth.signOut();
+    throw new Error('Access Denied! This Gmail is not Admin.');
+  }
+  const doc = await db.collection('users').doc(user.uid).get();
+  const data = doc.exists ? doc.data() : {};
+  const isAdmin = data.role === 'admin' || data.isAdmin === true;
+  if(!isAdmin){
+    await auth.signOut();
+    throw new Error('Access Denied! You are not Admin in Database.');
+  }
+  window.location.href = 'dashboard.html';
+  return true;
+}
+
 async function loginWithGoogle(){
   const errEl = document.getElementById('err');
   const loadEl = document.getElementById('loading');
   const btn = document.getElementById('googleBtn');
   errEl.style.display='none';
-  btn.disabled=true; loadEl.style.display='block';
+  btn.disabled=true;
+  loadEl.style.display='block';
+  loadEl.innerText='Opening Google...';
   try{
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
-    const cred = await auth.signInWithPopup(provider);
-    const user = cred.user;
-
-    if(user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()){
-      await auth.signOut();
-      throw new Error('Access Denied! This Gmail is not Admin.');
-    }
-
-    const doc = await db.collection('users').doc(user.uid).get();
-    const data = doc.exists ? doc.data() : {};
-    const isAdmin = data.role === 'admin' || data.isAdmin === true;
-
-    if(!isAdmin){
-      await auth.signOut();
-      throw new Error('Access Denied! You are not Admin in Database.');
-    }
-
-    window.location.href = 'dashboard.html';
+    // MOBILE FIX: Popup ki jagah Redirect
+    await auth.signInWithRedirect(provider);
   }catch(e){
     console.error(e);
     errEl.innerText = e.message || 'Login Failed';
     errEl.style.display='block';
-    btn.disabled=false; loadEl.style.display='none';
+    btn.disabled=false;
+    loadEl.style.display='none';
   }
 }
 
+// Google se wapis aane par yahan result milega
+auth.getRedirectResult().then(async (result)=>{
+  if(result && result.user){
+    document.getElementById('loading').style.display='block';
+    document.getElementById('loading').innerText='Checking...';
+    try{ await checkAdminAndGo(result.user); }
+    catch(e){
+      const errEl=document.getElementById('err');
+      errEl.innerText=e.message;
+      errEl.style.display='block';
+      document.getElementById('loading').style.display='none';
+      document.getElementById('googleBtn').disabled=false;
+    }
+  }
+}).catch((e)=>{
+  const errEl=document.getElementById('err');
+  errEl.innerText=e.message;
+  errEl.style.display='block';
+  document.getElementById('loading').style.display='none';
+  document.getElementById('googleBtn').disabled=false;
+});
+
 auth.onAuthStateChanged(async (user)=>{
   if(user){
-    try{
-      if(user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()) return;
-      const doc = await db.collection('users').doc(user.uid).get();
-      if(doc.exists && (doc.data().role === 'admin' || doc.data().isAdmin === true)){
-        window.location.href = 'dashboard.html';
-      }
-    }catch(e){}
+    try{ await checkAdminAndGo(user); }catch(e){}
   }
 });
 </script>

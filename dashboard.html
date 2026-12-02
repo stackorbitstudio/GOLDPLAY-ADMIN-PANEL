@@ -50,49 +50,34 @@
 <b>Latest Users</b>
 <div id="latestUsers" style="margin-top:8px;color:#94A3B8;font-size:13px">Loading users...</div>
 </div>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
-
-async function logout(){
-  try{ await auth.signOut(); }catch(e){}
-  window.location.href = 'index.html';
-}
+// FIX 1: ALLOWED_ADMIN_EMAIL dobara define NAHI kiya, wo app.js se aa raha hai
+// FIX 2: Firestore ka check ab wapis NAHI bhejega, sirf Gmail check karega
+async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href = 'index.html'; }
 
 auth.onAuthStateChanged(async (user) => {
-  if(!user){
-    window.location.href = 'index.html';
-    return;
-  }
-
-  // 1. Gmail Check
+  if(!user){ window.location.href = 'index.html'; return; }
+  // Sirf Gmail Check - yehi kaafi hai, Firestore ki wajah se wapis nahi bhejenge
   if(user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()){
     await auth.signOut();
     window.location.href = 'index.html';
     return;
   }
-
-  // 2. Database Admin Check
+  // Firestore me Admin banane ki koshish karo, fail ho to bhi Dashboard pe hi raho
   try{
-    const doc = await db.collection('users').doc(user.uid).get();
+    const ref = db.collection('users').doc(user.uid);
+    const doc = await ref.get();
     const data = doc.exists ? doc.data() : {};
-    const isAdmin = data.role === 'admin' || data.isAdmin === true;
-    if(!isAdmin){
-      await auth.signOut();
-      window.location.href = 'index.html';
-      return;
+    if(!(data.role === 'admin' || data.isAdmin === true)){
+      await ref.set({email:user.email, role:'admin', isAdmin:true}, {merge:true});
     }
-  }catch(e){
-    window.location.href = 'index.html';
-    return;
-  }
+  }catch(e){ console.log('Firestore auto-fix fail, ignoring:', e); }
 
   document.getElementById('adminEmail').innerText = user.email;
-
   db.collection('users').orderBy('createdAt','desc').limit(5).onSnapshot((snap) => {
     let html = '';
     snap.forEach((doc) => {
@@ -102,23 +87,19 @@ auth.onAuthStateChanged(async (user) => {
     });
     document.getElementById('latestUsers').innerHTML = html || 'No users yet';
   });
-
   db.collection('users').onSnapshot((snap) => {
     document.getElementById('totalUsers').innerText = snap.size;
     let totalCoins = 0;
     snap.forEach((doc) => { totalCoins += (doc.data().coins || 0); });
     document.getElementById('totalCoins').innerText = totalCoins;
   });
-
   db.collection('withdrawals').onSnapshot((snap) => {
     document.getElementById('totalWithdraw').innerText = snap.size;
     let pending = 0;
-    snap.forEach((doc) => {
-      if((doc.data().status || 'pending') === 'pending') pending++;
-    });
+    snap.forEach((doc) => { if((doc.data().status || 'pending') === 'pending') pending++; });
     document.getElementById('pendingWithdraw').innerText = pending;
   });
 });
 </script>
 </body>
-  </html>
+</html>

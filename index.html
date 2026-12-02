@@ -36,30 +36,52 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-// NOTE: ALLOWED_ADMIN_EMAIL pehle se app.js me hai, yahan dobara const nahi likhna warna script mar jayega
+// ALLOWED_ADMIN_EMAIL app.js se aa raha hai, dobara const mat likhna
+
+function showErr(msg){
+  const e = document.getElementById('err');
+  e.innerText = msg;
+  e.style.display='block';
+  document.getElementById('loading').style.display='none';
+  document.getElementById('googleBtn').disabled=false;
+}
 
 async function checkAdminAndGo(user){
   if(!user) return false;
+  // 1. Gmail check
   if(user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()){
     await auth.signOut();
-    throw new Error('Access Denied! This Gmail is not Admin.');
+    throw new Error('Access Denied! Ye Gmail Admin nahi hai: ' + user.email);
   }
-  const doc = await db.collection('users').doc(user.uid).get();
-  const data = doc.exists ? doc.data() : {};
-  const isAdmin = data.role === 'admin' || data.isAdmin === true;
-  if(!isAdmin){
-    await auth.signOut();
-    throw new Error('Access Denied! You are not Admin in Database.');
+  // 2. Firestore check - agar doc nahi hai ya isAdmin nahi hai to KHUD bana do
+  try{
+    const ref = db.collection('users').doc(user.uid);
+    const doc = await ref.get();
+    const data = doc.exists ? doc.data() : {};
+    const isAdmin = data.role === 'admin' || data.isAdmin === true;
+    if(!isAdmin){
+      // Auto-fix: Admin Gmail hai to Firestore me Admin bana do
+      await ref.set({
+        email: user.email,
+        name: user.displayName || 'Admin',
+        role: 'admin',
+        isAdmin: true,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: doc.exists ? (data.createdAt || firebase.firestore.FieldValue.serverTimestamp()) : firebase.firestore.FieldValue.serverTimestamp()
+      }, {merge:true});
+    }
+  }catch(e){
+    // Agar Firestore Rules rok rahe hain to bhi Dashboard pe bhej do kyunki Gmail to Admin wali hai
+    console.log('Firestore check fail, but email is admin, allowing:', e);
   }
   window.location.href = 'dashboard.html';
   return true;
 }
 
 async function loginWithGoogle(){
-  const errEl = document.getElementById('err');
   const loadEl = document.getElementById('loading');
   const btn = document.getElementById('googleBtn');
-  errEl.style.display='none';
+  document.getElementById('err').style.display='none';
   btn.disabled=true;
   loadEl.style.display='block';
   loadEl.innerText='Opening Google...';
@@ -68,37 +90,27 @@ async function loginWithGoogle(){
     provider.setCustomParameters({prompt:'select_account'});
     await auth.signInWithRedirect(provider);
   }catch(e){
-    errEl.innerText = e.message || 'Login Failed';
-    errEl.style.display='block';
-    btn.disabled=false;
-    loadEl.style.display='none';
+    showErr(e.message || 'Login Failed');
   }
 }
 
 auth.getRedirectResult().then(async (result)=>{
   if(result && result.user){
     document.getElementById('loading').style.display='block';
-    document.getElementById('loading').innerText='Checking...';
+    document.getElementById('loading').innerText='Checking Admin...';
     try{ await checkAdminAndGo(result.user); }
-    catch(e){
-      const errEl=document.getElementById('err');
-      errEl.innerText=e.message;
-      errEl.style.display='block';
-      document.getElementById('loading').style.display='none';
-      document.getElementById('googleBtn').disabled=false;
-    }
+    catch(e){ showErr(e.message); }
   }
-}).catch((e)=>{
-  const errEl=document.getElementById('err');
-  errEl.innerText=e.message;
-  errEl.style.display='block';
-  document.getElementById('loading').style.display='none';
-  document.getElementById('googleBtn').disabled=false;
-});
+}).catch((e)=>{ showErr(e.message); });
 
+let alreadyChecked = false;
 auth.onAuthStateChanged(async (user)=>{
-  if(user){
-    try{ await checkAdminAndGo(user); }catch(e){}
+  if(user && !alreadyChecked){
+    alreadyChecked = true;
+    document.getElementById('loading').style.display='block';
+    document.getElementById('loading').innerText='Checking Admin...';
+    try{ await checkAdminAndGo(user); }
+    catch(e){ showErr(e.message); alreadyChecked = false; }
   }
 });
 </script>

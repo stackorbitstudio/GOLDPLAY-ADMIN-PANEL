@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEBUG</title>
+</head>
+<body style="font-family:sans-serif;padding:20px;background:#111;color:#fff">
+<h2>DEBUG PAGE</h2>
+<p id="out" style="white-space:pre-wrap;background:#222;padding:15px;border-radius:10px">Loading...</p>
+<button onclick="loginWithGoogle()" style="padding:12px 20px;font-size:16px">Login with Google</button>
+<button onclick="logout()" style="padding:12px 20px;font-size:16px;margin-left:10px">Logout</button>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+function log(t){ document.getElementById('out').innerText = t; console.log(t); }
+
+async function loginWithGoogle(){
+  log('Opening Google...');
+  const p = new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({prompt:'select_account'});
+  await auth.signInWithRedirect(p);
+}
+
+async function logout(){ await auth.signOut(); log('Logged Out'); }
+
+auth.getRedirectResult().then(async (r)=>{
+  log('getRedirectResult: ' + JSON.stringify(r ? {hasUser: !!r.user, email: r.user ? r.user.email : null} : null));
+}).catch(e=>{ log('Redirect Error: ' + e.message); });
+
+auth.onAuthStateChanged(async (user)=>{
+  if(!user){ log('NO USER - Logged Out hai'); return; }
+  let txt = 'USER MIL GAYA!\n';
+  txt += 'Email: ' + user.email + '\n';
+  txt += 'UID: ' + user.uid + '\n';
+  txt += 'Allowed Email: ' + ALLOWED_ADMIN_EMAIL + '\n';
+  txt += 'Email Match: ' + (user.email.toLowerCase() === ALLOWED_ADMIN_EMAIL.toLowerCase()) + '\n\n';
+  txt += 'Firestore check kar raha hun...\n';
+  log(txt);
+  try{
+    const doc = await db.collection('users').doc(user.uid).get();
+    txt += 'Doc Exists: ' + doc.exists + '\n';
+    if(doc.exists){
+      txt += 'Data: ' + JSON.stringify(doc.data(), null, 2) + '\n';
+    } else {
+      txt += 'DOC NAHI HAI! Isi wajah se Dashboard wapis bhej raha hai.\n';
+    }
+  }catch(e){
+    txt += 'FIRESTORE ERROR: ' + e.message + '\n';
+    txt += 'Iska matlab Firestore Rules ne rok diya hai.\n';
+  }
+  log(txt);
+});
+</script>
+</body>
+  </html>

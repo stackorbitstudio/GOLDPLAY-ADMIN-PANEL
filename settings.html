@@ -1,163 +1,169 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Settings - GoldPlay Admin</title>
-<link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Platform Settings</title>
 <style>
-.card label{display:block;font-size:13px;color:#94A3B8;margin-top:12px}
-.card input,.card select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin-top:6px;font-size:14px;box-sizing:border-box}
-.note{background:#FEF3C7;border-radius:10px;padding:10px;font-size:12px;color:#92400E;margin-top:10px}
-.success{background:#DCFCE7;border-radius:10px;padding:10px;font-size:13px;color:#166534;margin-top:10px;display:none}
-.history-item{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-top:8px;font-size:12px}
+*{box-sizing:border-box}
+body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:22px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-home{background:#FF8C00;color:#fff;border:none;padding:7px 14px;border-radius:20px;font-weight:900;font-size:12px;cursor:pointer;text-decoration:none}
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
+.page-title{text-align:center;margin:14px 0 2px;font-size:22px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:12px;margin:0 0 14px}
+.card{background:#FFFFFF;border-radius:10px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
+.card h3{margin:0 0 4px;font-size:13px}
+.card p{font-size:11px;color:#64748B;margin:0 0 10px}
+label{font-size:12px;font-weight:800;display:block;margin:10px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;font-family:Arial}
+.btn-orange{background:#FF8C00;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;width:100%;margin-top:12px}
+.btn-green{background:#16A34A;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.hint{font-size:11px;color:#64748B;margin-top:4px;line-height:1.4}
+.info-box{background:#FEF3C7;border-radius:8px;padding:8px 10px;font-size:11px;color:#92400E;margin-top:10px}
+.hist-row{border-top:1px solid #F1F5F9;padding:10px 0;font-size:12px}
+.hist-row:first-of-type{border-top:none}
+.hist-row b{font-size:12px}.hist-row small{font-size:11px;color:#64748B;display:block;margin-top:2px}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page">
-<a class="back" href="dashboard.html">Back to Dashboard</a>
-<h2>Platform Settings</h2>
-<p style="color:#94A3B8;font-size:13px">View and manage your GoldPlay platform configuration. Live from Firebase.</p>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">Home</a></div>
+<div class="wrap">
+<div class="page-title">Platform Settings</div>
+<p class="page-sub">View And Manage Your GoldPlay Platform Configuration. Live From Firebase.</p>
+
 <div class="card">
-<b>Admin Settings</b>
-<p style="font-size:13px;color:#666">Logged in as: <b id="adminEmail">Loading...</b></p>
+<h3>Admin Settings</h3>
+<p>Logged in as: <b id="adminEmail">Loading...</b></p>
 <label>New Password</label>
-<input id="newPass" type="password" placeholder="Enter New Password (min 6 chars)">
-<button class="btn-green" style="width:100%;padding:12px;margin-top:10px" onclick="changePass()">Update Password</button>
-<p id="passMsg" class="success"></p>
-<div class="note">After password change, you will need to login again. Do not share password with anyone.</div>
+<input id="newPassword" type="password" placeholder="Enter New Password (Min 6 Chars)">
+<button class="btn-orange" onclick="updatePassword()">Update Password</button>
+<div class="info-box">After password change, you will need to login again. Do not share password with anyone.</div>
 </div>
+
 <div class="card">
-<b>App Settings</b>
+<h3>App Settings</h3>
+<p>These settings control the whole App. Changes are saved in Firebase.</p>
 <label>Min Withdrawal Coins</label>
-<input id="minWithdraw" type="number" placeholder="e.g. 1000">
-<small style="color:#94A3B8">Withdraw will not work below this. 1000 Coins = Rs 100</small>
-<label>Coin Rate (1 Coin = ? PKR)</label>
-<input id="coinRate" type="number" step="0.001" placeholder="e.g. 0.1">
-<small style="color:#94A3B8">Correct Rate: 0.1. 1000 Coins = Rs 100. Do not change unless required.</small>
-<p id="ratePreview" style="font-size:13px;color:#166534;margin-top:6px"></p>
+<input id="minWithdraw" type="number" placeholder="Example: 1000">
+<div class="hint">Withdrawal will not work below this. 1000 Coins = 1 USD</div>
+
+<label>Max Withdrawal Coins (Per Week)</label>
+<input id="maxWithdraw" type="number" placeholder="Example: 50000">
+<div class="hint">Max limit for 1 withdrawal request in a week. 50000 Coins = 50 USD</div>
+
+<label>Coin Rate (1 Coin = ? USD)</label>
+<input id="coinRate" type="number" step="0.0001" placeholder="Example: 0.001">
+<div class="hint">Correct Rate: 0.001 - 1000 Coins = 1 USD. Do not change unless required. Rate is in GP Coin / USD Only.</div>
+
 <label>Referral Bonus Coins (On Invite)</label>
-<input id="referralBonus" type="number" placeholder="e.g. 50">
-<small style="color:#94A3B8">When new user joins with your code, you get this many Coins.</small>
+<input id="referralBonus" type="number" placeholder="Example: 50">
+<div class="hint">When new user joins with your code, you get this many Coins.</div>
+
 <label>Signup Bonus Coins (For New User)</label>
-<input id="signupBonus" type="number" placeholder="e.g. 20">
-<small style="color:#94A3B8">New user gets this many Coins on signup.</small>
+<input id="signupBonus" type="number" placeholder="Example: 20">
+<div class="hint">New user gets this many Coins on signup.</div>
+
 <label>Referral Chain Length (For Future Referral Task)</label>
-<select id="referralChain"><option value="4">4 Members Chain</option><option value="5">5 Members Chain</option></select>
-<small style="color:#94A3B8">This will be used when Referral Chain Task is added. Chat + Poke will work in that task.</small>
+<select id="chainLength">
+<option value="4">4 Members Chain</option>
+<option value="3">3 Members Chain</option>
+<option value="5">5 Members Chain</option>
+<option value="10">10 Members Chain</option>
+</select>
+<div class="hint">This will be used when Referral Chain Task is added. Chat + Poke will work in that task.</div>
+
 <label>Withdrawals On / Off</label>
-<select id="withdrawEnabled"><option value="true">ON - Withdraw Enabled</option><option value="false">OFF - Withdraw Disabled</option></select>
+<select id="withdrawStatus">
+<option value="on">ON - Withdrawal Enabled</option>
+<option value="off">OFF - Withdrawal Disabled</option>
+</select>
+
 <label>Maintenance Mode</label>
-<select id="maintenance"><option value="false">OFF - Website Live</option><option value="true">ON - Website in Maintenance</option></select>
-<button class="btn-green" style="width:100%;padding:12px;margin-top:14px" onclick="saveSettings()">Save Settings</button>
-<p id="saveMsg" class="success">Settings Saved!</p>
+<select id="maintenance">
+<option value="off">OFF - Website Live</option>
+<option value="on">ON - Website Under Maintenance</option>
+</select>
+
+<button class="btn-orange" onclick="saveSettings()">Save Settings</button>
 </div>
+
 <div class="card">
-<b>Settings History</b>
-<div id="settingsHistory">Loading history...</div>
+<h3>Settings History</h3>
+<div id="histList"><p style="text-align:center;color:#64748B;font-size:12px">Loading history...</p></div>
 </div>
 </div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
-async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
-
-document.getElementById('coinRate').addEventListener('input', function(){
-  const r=parseFloat(this.value)||0;
-  document.getElementById('ratePreview').innerText='Preview: 1000 Coins = Rs '+(r*1000)+' | 5000 Coins = Rs '+(r*5000);
+auth.onAuthStateChanged(async (user)=>{
+  if(!user){ window.location.href="index.html"; return; }
+  document.getElementById("adminEmail").innerText = user.email;
+  loadSettings(); loadHistory();
 });
-
-async function changePass(){
-  const np=document.getElementById('newPass').value;
-  const msg=document.getElementById('passMsg');
-  if(!np||np.length<6){ alert('Password must be min 6 characters'); return; }
-  if(!confirm('Change password? You will need to login again.')) return;
-  try{
-    const user=auth.currentUser;
-    if(!user){ alert('Not logged in. Login again.'); return; }
-    await user.updatePassword(np);
-    msg.innerText='Password Updated! Login again.';
-    msg.style.display='block';
-    document.getElementById('newPass').value='';
-    setTimeout(()=>{ auth.signOut(); window.location.href='index.html'; }, 2000);
-  }catch(e){
-    if(e.code==='auth/requires-recent-login'){ alert('For security, login again then change password.'); auth.signOut(); window.location.href='index.html'; }
-    else alert(e.message);
+async function loadSettings(){
+  const doc = await db.collection("settings").doc("app").get().catch(()=>null);
+  if(doc && doc.exists){
+    const d = doc.data();
+    document.getElementById("minWithdraw").value = d.minWithdraw ?? d.minWithdrawalCoins ?? 1000;
+    document.getElementById("maxWithdraw").value = d.maxWithdraw ?? d.maxWithdrawalCoins ?? 50000;
+    document.getElementById("coinRate").value = d.coinRate ?? 0.001;
+    document.getElementById("referralBonus").value = d.referralBonus ?? d.referralBonusCoins ?? 50;
+    document.getElementById("signupBonus").value = d.signupBonus ?? d.signupBonusCoins ?? 20;
+    document.getElementById("chainLength").value = String(d.chainLength ?? 4);
+    document.getElementById("withdrawStatus").value = d.withdrawStatus ?? d.withdrawals ?? "on";
+    document.getElementById("maintenance").value = d.maintenance ?? "off";
+  } else {
+    document.getElementById("minWithdraw").value = 1000;
+    document.getElementById("maxWithdraw").value = 50000;
+    document.getElementById("coinRate").value = 0.001;
+    document.getElementById("referralBonus").value = 50;
+    document.getElementById("signupBonus").value = 20;
   }
 }
-
 async function saveSettings(){
-  const minW=parseInt(document.getElementById('minWithdraw').value)||1000;
-  const rate=parseFloat(document.getElementById('coinRate').value);
-  const refBonus=parseInt(document.getElementById('referralBonus').value)||0;
-  const signBonus=parseInt(document.getElementById('signupBonus').value)||0;
-  const chainLen=parseInt(document.getElementById('referralChain').value)||4;
-  const wdOn=document.getElementById('withdrawEnabled').value==='true';
-  const maint=document.getElementById('maintenance').value==='true';
-  if(!rate||rate<=0){ alert('Enter valid Coin Rate, e.g. 0.1'); return; }
-  if(rate>1){ if(!confirm('Rate '+rate+' is very high! 1000 Coins = Rs '+(rate*1000)+'. Still save?')) return; }
-  try{
-    const oldDoc=await db.collection('settings').doc('app').get();
-    const oldData=oldDoc.exists?oldDoc.data():{};
-    const newData={ minWithdrawCoins:minW, coinRate:rate, pkrRate:rate, referralBonus:refBonus, signupBonus:signBonus, referralChainLength:chainLen, withdrawEnabled:wdOn, maintenance:maint, updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
-    // Save old settings to history - never deleted
-    await db.collection('settings').doc('app').collection('history').add({ type:'SETTINGS_UPDATE', oldData:oldData, newData:newData, changedBy:auth.currentUser?auth.currentUser.email:ALLOWED_ADMIN_EMAIL, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
-    await db.collection('settings').doc('app').set(newData, { merge:true });
-    await db.collection('settings').doc('rates').set({ coinRate:rate, pkrRate:rate }, { merge:true });
-    const m=document.getElementById('saveMsg'); m.style.display='block'; setTimeout(()=>m.style.display='none', 3000);
-    loadSettingsHistory();
-  }catch(e){ alert(e.message); }
+  const data = {
+    minWithdraw: parseInt(document.getElementById("minWithdraw").value) || 1000,
+    maxWithdraw: parseInt(document.getElementById("maxWithdraw").value) || 50000,
+    coinRate: parseFloat(document.getElementById("coinRate").value) || 0.001,
+    referralBonus: parseInt(document.getElementById("referralBonus").value) || 50,
+    signupBonus: parseInt(document.getElementById("signupBonus").value) || 20,
+    chainLength: parseInt(document.getElementById("chainLength").value) || 4,
+    withdrawStatus: document.getElementById("withdrawStatus").value,
+    maintenance: document.getElementById("maintenance").value,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  await db.collection("settings").doc("app").set(data, {merge:true});
+  await db.collection("settingsHistory").add({...data, createdAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : ""});
+  alert("Settings Saved Successfully!");
+  loadHistory();
 }
-
-async function loadSettingsHistory(){
+async function updatePassword(){
+  const pass = document.getElementById("newPassword").value;
+  if(!pass || pass.length < 6){ alert("Please Enter New Password (Min 6 Chars)"); return; }
+  if(!confirm("Do you want to change password? You will need to login again.")) return;
   try{
-    const snap=await db.collection('settings').doc('app').collection('history').orderBy('createdAt','desc').limit(20).get();
-    if(snap.empty){ document.getElementById('settingsHistory').innerHTML='<p style="font-size:12px;color:#94A3B8">No history yet.</p>'; return; }
-    let html='';
-    snap.forEach(doc=>{
-      const h=doc.data();
-      const date=h.createdAt && h.createdAt.toDate ? h.createdAt.toDate().toLocaleString() : '';
-      html+=`<div class="history-item"><b>Settings Update - ${date}</b><br>By: ${h.changedBy||''}<br><small>Old Rate: ${h.oldData?h.oldData.coinRate:''} | New Rate: ${h.newData?h.newData.coinRate:''} | Old Min Withdraw: ${h.oldData?h.oldData.minWithdrawCoins:''} | New Min Withdraw: ${h.newData?h.newData.minWithdrawCoins:''}</small></div>`;
-    });
-    document.getElementById('settingsHistory').innerHTML=html;
-  }catch(e){ document.getElementById('settingsHistory').innerText='History load failed'; }
+    await auth.currentUser.updatePassword(pass);
+    alert("Password Updated Successfully! Please Login Again.");
+    await auth.signOut(); window.location.href="index.html";
+  }catch(e){ alert("Password Update Error: " + e.message + " - Please Logout and Login Again, then try."); }
 }
-
-auth.onAuthStateChanged(async (user)=>{
-  if(!user){ window.location.href='index.html'; return; }
-  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
-  try{
-    const doc=await db.collection('users').doc(user.uid).get();
-    const data=doc.exists?doc.data():{};
-    if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; }
-  }catch(e){ window.location.href='index.html'; return; }
-  document.getElementById('adminEmail').innerText=user.email;
-  try{
-    const doc=await db.collection('settings').doc('app').get();
-    if(doc.exists){
-      const d=doc.data();
-      document.getElementById('minWithdraw').value=d.minWithdrawCoins||1000;
-      document.getElementById('coinRate').value=d.coinRate||0.1;
-      document.getElementById('referralBonus').value=d.referralBonus||50;
-      document.getElementById('signupBonus').value=d.signupBonus||20;
-      document.getElementById('referralChain').value=String(d.referralChainLength||4);
-      document.getElementById('withdrawEnabled').value=String(d.withdrawEnabled!==false);
-      document.getElementById('maintenance').value=String(d.maintenance===true);
-      const r=d.coinRate||0.1;
-      document.getElementById('ratePreview').innerText='Preview: 1000 Coins = Rs '+(r*1000)+' | 5000 Coins = Rs '+(r*5000);
-    } else {
-      document.getElementById('minWithdraw').value=1000;
-      document.getElementById('coinRate').value=0.1;
-      document.getElementById('referralBonus').value=50;
-      document.getElementById('signupBonus').value=20;
-      document.getElementById('ratePreview').innerText='Preview: 1000 Coins = Rs 100 | 5000 Coins = Rs 500';
-    }
-  }catch(e){ console.error(e); }
-  loadSettingsHistory();
-});
+async function loadHistory(){
+  const snap = await db.collection("settingsHistory").orderBy("createdAt","desc").limit(10).get().catch(()=>null);
+  const list = document.getElementById("histList");
+  if(!snap || snap.empty){ list.innerHTML="<p style='text-align:center;color:#64748B'>No History Found</p>"; return; }
+  let html="";
+  snap.forEach(doc=>{
+    const d = doc.data();
+    const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "";
+    html += `<div class="hist-row"><b>Min: ${d.minWithdraw} | Max: ${d.maxWithdraw} | Rate: ${d.coinRate} USD | Referral Bonus: ${d.referralBonus} | Signup Bonus: ${d.signupBonus}</b><small>${dt} - By ${d.updatedBy||""} - Withdraw: ${d.withdrawStatus} - Maintenance: ${d.maintenance}</small></div>`;
+  });
+  list.innerHTML = html;
+}
 </script>
 </body>
 </html>

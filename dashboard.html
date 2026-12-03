@@ -4,60 +4,69 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GoldPlay - Admin Dashboard</title>
-<link rel="stylesheet" href="style.css">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
-.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;box-shadow:0 4px 20px rgba(0,0,0,.15)}
-.logo{font-size:26px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
-.btn-logout{background:#DC2626;color:#fff;border:none;padding:9px 16px;border-radius:20px;font-weight:900;font-size:13px;cursor:pointer}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:22px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-logout{background:#16A34A;color:#fff;border:none;padding:7px 14px;border-radius:20px;font-weight:900;font-size:12px;cursor:pointer}
 .wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
-.page-title{text-align:center;margin:16px 0 4px;font-size:26px;font-weight:900;color:#EF4444}
-.page-sub{text-align:center;color:#334155;font-size:13px;margin:0 0 16px}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
-.stat{background:#FFFFFF;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
-.stat .num{font-size:22px;font-weight:900}.stat .txt{font-size:12px;font-weight:800;color:#334155}
-.c-blue{color:#2563EB}.c-green{color:#16A34A}.c-orange{color:#EA580C}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.menu-card{background:#FFFFFF;border-radius:14px;padding:16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08);text-decoration:none;color:#0F172A;display:block}
+.page-title{text-align:center;margin:14px 0 2px;font-size:22px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:12px;margin:0 0 14px}
+.admin-box{background:#FFFFFF;border-left:4px solid #16A34A;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px}
+.admin-box b{display:block}
+.admin-box small{color:#16A34A;font-weight:700}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:#FFFFFF;border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.stat .num{font-size:20px;font-weight:900;line-height:1}
+.stat .txt{font-size:11px;font-weight:700;color:#334155;line-height:1.3}
+.c-blue{color:#2563EB}.c-green{color:#16A34A}.c-orange{color:#EA580C}.c-red{color:#DC2626}
+.section-title{font-size:13px;font-weight:900;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu-card{background:#FF8C00;border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;text-decoration:none;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .menu-card:active{transform:scale(0.98)}
-.menu-card .icon{font-size:28px;margin-bottom:6px}
-.menu-card b{font-size:14px;display:block}
-.menu-card small{font-size:11px;color:#64748B}
-.menu-card .badge{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900;background:#FEF3C7;color:#92400E}
-.card{background:#FFFFFF;border-radius:12px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-top:14px}
-.card h3{margin:0 0 10px;font-size:15px}
-.act-row{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #F1F5F9;font-size:13px}
+.menu-card .icon{width:34px;height:34px;min-width:34px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.menu-card b{font-size:12px;display:block;line-height:1.2}
+.menu-card small{font-size:10px;opacity:.9;line-height:1.2}
+.card{background:#FFFFFF;border-radius:10px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-top:14px}
+.card h3{margin:0 0 10px;font-size:13px}
+.act-row{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #F1F5F9;font-size:12px}
 .act-row:first-of-type{border-top:none}
+.act-row small{color:#64748B;display:block}
 </style>
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-logout" onclick="logout()">Logout</button></div>
 <div class="wrap">
-<div class="page-title">Admin Dashboard</div>
-<p class="page-sub">GoldPlay Business Control Panel - Welcome Admin</p>
+<div class="page-title">Administration Dashboard</div>
+<p class="page-sub">GoldPlay Business Control Panel</p>
+
+<div class="admin-box"><b id="adminEmail">Loading...</b><small>Admin access verified successfully</small></div>
 
 <div class="stats">
-<div class="stat"><div class="num c-blue" id="totalUsers">0</div><div class="txt">Total Users</div></div>
-<div class="stat"><div class="num c-green" id="totalCoins">0</div><div class="txt">Total Coins</div></div>
-<div class="stat"><div class="num c-orange" id="pendingWithdraw">0</div><div class="txt">Pending Withdraw</div></div>
+<div class="stat"><div class="num c-blue" id="totalUsers">0</div><div class="txt">Total<br>Users</div></div>
+<div class="stat"><div class="num c-green" id="totalCoins">0</div><div class="txt">Total Coins<br>in System</div></div>
+<div class="stat"><div class="num c-orange" id="pendingWithdraw">0</div><div class="txt">Pending<br>Withdrawals</div></div>
+<div class="stat"><div class="num c-red" id="totalWithdraw">0</div><div class="txt">Total Withdraw<br>Requests</div></div>
 </div>
 
+<div class="section-title">Control Panel</div>
 <div class="grid">
-<a href="users.html" class="menu-card"><div class="icon">👥</div><b>Users</b><small>All Users, Block / Unblock</small></a>
-<a href="wallet.html" class="menu-card"><div class="icon">👛</div><b>Wallet</b><small>Coins & Balance Control</small></a>
-<a href="withdraw.html" class="menu-card"><div class="icon">💸</div><b>Withdraw</b><small>Approve / Reject Requests</small><br><span class="badge" id="withdrawBadge">Loading...</span></a>
-<a href="rates.html" class="menu-card"><div class="icon">💱</div><b>Rates</b><small>GP Coin / USD Rate</small></a>
-<a href="referrals.html" class="menu-card"><div class="icon">🎁</div><b>Referral</b><small>Normal Referral System</small></a>
-<a href="notifications.html" class="menu-card"><div class="icon">📣</div><b>Notifications</b><small>Send Message To Users</small><br><span class="badge" style="background:#DBEAFE;color:#1E40AF">NEW</span></a>
-<a href="settings.html" class="menu-card"><div class="icon">⚙️</div><b>Settings</b><small>App Settings</small></a>
-<a href="games.html" class="menu-card"><div class="icon">🎮</div><b>Games</b><small>Coming Soon</small></a>
-<a href="tasks.html" class="menu-card"><div class="icon">📋</div><b>Tasks</b><small>Coming Soon - Stepping Task</small></a>
+<a href="users.html" class="menu-card"><div class="icon">👥</div><div><b>User Management</b><small>Users & Admins</small></div></a>
+<a href="wallet.html" class="menu-card"><div class="icon">🪙</div><div><b>Wallet Management</b><small>Coins & Balance</small></div></a>
+<a href="withdraw.html" class="menu-card"><div class="icon">🏧</div><div><b>Withdrawal Management</b><small>Approve / Reject</small></div></a>
+<a href="games.html" class="menu-card"><div class="icon">🎮</div><div><b>Games Management</b><small>Games & Rewards</small></div></a>
+<a href="tasks.html" class="menu-card"><div class="icon">✅</div><div><b>Tasks Management</b><small>Daily Tasks</small></div></a>
+<a href="rates.html" class="menu-card"><div class="icon">💱</div><div><b>Coin Conversion Rates</b><small>GP Coin / USD Rate</small></div></a>
+<a href="referrals.html" class="menu-card"><div class="icon">🎁</div><div><b>Referral Management</b><small>Normal Referral</small></div></a>
+<a href="notifications.html" class="menu-card"><div class="icon">📣</div><div><b>Notifications</b><small>Send Message To Users</small></div></a>
+<a href="reports.html" class="menu-card"><div class="icon">📊</div><div><b>Reports & Analytics</b><small>Business Report</small></div></a>
+<a href="settings.html" class="menu-card"><div class="icon">⚙️</div><div><b>Platform Settings</b><small>App Settings</small></div></a>
 </div>
 
 <div class="card">
-<h3>Recent Activity</h3>
-<div id="activityList"><p style="text-align:center;color:#64748B;font-size:13px">Loading...</p></div>
+<h3>Latest Users</h3>
+<div id="activityList"><p style="text-align:center;color:#64748B;font-size:12px">Loading...</p></div>
 </div>
 </div>
 
@@ -68,9 +77,9 @@ body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
 <script>
 auth.onAuthStateChanged(async (user)=>{
   if(!user){ window.location.href="index.html"; return; }
-  // Admin check
   const doc = await db.collection("users").doc(user.uid).get();
   if(!doc.exists || doc.data().isAdmin !== true){ window.location.href="index.html"; return; }
+  document.getElementById("adminEmail").innerText = user.email;
   loadDashboard();
 });
 async function loadDashboard(){
@@ -79,20 +88,14 @@ async function loadDashboard(){
     let totalCoins=0; uSnap.forEach(d=>{ totalCoins += (d.data().coins||0); });
     document.getElementById("totalUsers").innerText = uSnap.size;
     document.getElementById("totalCoins").innerText = totalCoins;
-    const wSnap = await db.collection("withdrawals").where("status","==","pending").get().catch(()=>null);
-    const pending = wSnap ? wSnap.size : 0;
+    const wSnap = await db.collection("withdrawals").get().catch(()=>null);
+    let pending=0, total=0;
+    if(wSnap){ total=wSnap.size; wSnap.forEach(d=>{ if(d.data().status==="pending") pending++; }); }
     document.getElementById("pendingWithdraw").innerText = pending;
-    document.getElementById("withdrawBadge").innerText = pending + " Pending";
-    // Recent Users
-    const recent = await db.collection("users").orderBy("createdAt","desc").limit(5).get().catch(()=>null);
-    let html="";
-    if(recent && !recent.empty){
-      recent.forEach(doc=>{ const d=doc.data(); html += `<div class="act-row"><span>👤 ${d.name||"User"} - ${d.email||""}</span><span>${d.coins||0} Coins</span></div>`; });
-    } else {
-      // Agar createdAt se sort nahi hua to simple list
-      let i=0; uSnap.forEach(doc=>{ if(i<5){ const d=doc.data(); html += `<div class="act-row"><span>👤 ${d.name||"User"} - ${d.email||""}</span><span>${d.coins||0} Coins</span></div>`; i++; } });
-    }
-    document.getElementById("activityList").innerHTML = html || "<p style='text-align:center;color:#64748B'>Koi Activity nahi</p>";
+    document.getElementById("totalWithdraw").innerText = total;
+    let html=""; let i=0;
+    uSnap.forEach(doc=>{ if(i<5){ const d=doc.data(); html += `<div class="act-row"><span><b>${d.name||"User"}</b><small>${d.email||""}</small></span><span style="color:#D97706;font-weight:900">${d.coins||0} Coins</span></div>`; i++; } });
+    document.getElementById("activityList").innerHTML = html || "<p style='text-align:center;color:#64748B'>No Users Found</p>";
   }catch(e){ document.getElementById("activityList").innerHTML = "<p style='text-align:center;color:#EF4444'>Load Error: " + e.message + "</p>"; }
 }
 async function logout(){ await auth.signOut(); sessionStorage.removeItem("checked"); window.location.href="index.html"; }

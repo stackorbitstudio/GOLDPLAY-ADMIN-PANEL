@@ -1,157 +1,150 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tasks - GoldPlay Admin</title>
-<link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Tasks Management</title>
 <style>
-.btn-small{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-left:5px}
-.btn-toggle-on{background:#DCFCE7;color:#166534}
-.btn-toggle-off{background:#FEE2E2;color:#991B1B}
-.btn-del{background:#111;color:#fff}
-.task-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
-.modal.show{display:flex}
-.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:380px;color:#111}
-.modal-box input,.modal-box select,.modal-box textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:6px 0;font-size:14px;box-sizing:border-box}
+*{box-sizing:border-box}
+body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:22px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-home{background:#FF8C00;color:#fff;border:none;padding:7px 14px;border-radius:20px;font-weight:900;font-size:12px;cursor:pointer;text-decoration:none}
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
+.page-title{text-align:center;margin:14px 0 2px;font-size:22px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:12px;margin:0 0 14px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:#FFFFFF;border-radius:10px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.stat .num{font-size:20px;font-weight:900}.stat .txt{font-size:11px;font-weight:700;color:#334155}
+.c-blue{color:#2563EB}.c-green{color:#16A34A}.c-red{color:#DC2626}
+.card{background:#FFFFFF;border-radius:10px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:13px}
+label{font-size:12px;font-weight:800;display:block;margin:10px 0 4px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;font-family:Arial}
+textarea{resize:vertical;min-height:60px}
+.btn-orange{background:#FF8C00;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;width:100%;margin-top:12px}
+.btn-green{background:#16A34A;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-red{background:#DC2626;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-grey{background:#64748B;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-blue{background:#2563EB;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block}
+.task-card{border-top:1px solid #F1F5F9;padding:12px 0}
+.task-card:first-of-type{border-top:none}
+.task-card b{font-size:14px}.task-card small{font-size:11px;color:#64748B;display:block;margin-top:2px}
+.task-card p{font-size:12px;color:#475569;margin:6px 0}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900}
+.badge-active{background:#DCFCE7;color:#166534}.badge-inactive{background:#FEE2E2;color:#991B1B}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.reward{font-size:13px;font-weight:900;color:#D97706;text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page">
-<a class="back" href="dashboard.html">Back to Dashboard</a>
-<h2>Tasks Management</h2>
-<p style="color:#94A3B8;font-size:13px">Create, manage and control platform tasks and rewards. Live from Website.</p>
-<button class="btn-green" onclick="openTaskModal()">+ Add New Task</button><br><br>
-<div class="statgrid">
-<div class="stat"><small>Total Tasks</small><b id="totalTasks">0</b></div>
-<div class="stat"><small>Active</small><b class="green" id="activeTasks">0</b></div>
-<div class="stat"><small>Inactive</small><b class="red" id="inactiveTasks">0</b></div>
-</div><br>
-<div id="tasksList" style="color:#94A3B8;font-size:13px">Loading tasks...</div>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">Home</a></div>
+<div class="wrap">
+<div class="page-title">Tasks Management</div>
+<p class="page-sub">Create, Manage And Control Platform Tasks And Rewards</p>
+
+<div class="stats">
+<div class="stat"><div class="num c-blue" id="totalTasks">0</div><div class="txt">Total Tasks</div></div>
+<div class="stat"><div class="num c-green" id="activeTasks">0</div><div class="txt">Active Tasks</div></div>
+<div class="stat"><div class="num c-red" id="inactiveTasks">0</div><div class="txt">Inactive Tasks</div></div>
 </div>
-<div class="modal" id="taskModal"><div class="modal-box">
-<h3 style="margin:0" id="modalTitle">Add New Task</h3>
-<input type="hidden" id="editTaskId">
-<input id="taskTitle" placeholder="Task Title e.g. Watch Ad & Earn">
-<input id="taskDesc" placeholder="Description e.g. Watch full video to get coins">
-<input id="taskReward" type="number" placeholder="Reward Coins e.g. 20">
-<input id="taskLink" placeholder="Task Link (optional) e.g. https://...">
-<select id="taskType"><option value="daily">Daily Task</option><option value="one-time">One-Time Task</option><option value="watch">Watch & Earn</option><option value="invite">Invite Task</option></select>
-<select id="taskStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
-<button class="btn-green" style="width:100%;padding:12px" onclick="saveTask()">Save Task</button>
-<button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeTaskModal()">Cancel</button>
-</div></div>
+
+<div style="display:flex;gap:8px;margin-bottom:14px">
+<a href="task-history.html" class="btn-blue" style="flex:1;text-align:center;padding:12px">View Task History</a>
+<button class="btn-grey" style="flex:1;padding:12px;border-radius:8px;font-weight:900" onclick="document.getElementById('addBox').scrollIntoView({behavior:'smooth'})">Add New Task</button>
+</div>
+
+<div class="card" id="addBox">
+<h3>Add New Task</h3>
+<label>Task Title</label>
+<input id="taskTitle" placeholder="Example: Watch Ad And Earn">
+<label>Task Description</label>
+<textarea id="taskDesc" placeholder="Example: Watch 1 Ad for 30 seconds and get reward."></textarea>
+<label>Task Type</label>
+<select id="taskType">
+<option value="daily">Daily Task</option>
+<option value="watch_ad">Watch Ad</option>
+<option value="social">Social Task - Follow / Like</option>
+<option value="referral_stepping">Referral Stepping - One Task Only</option>
+<option value="login">Daily Login</option>
+<option value="other">Other</option>
+</select>
+<label>Reward Coins</label>
+<input id="taskReward" type="number" placeholder="Example: 10">
+<label>Task Link (Optional)</label>
+<input id="taskLink" placeholder="https://...">
+<button class="btn-orange" onclick="addTask()">Add Task</button>
+</div>
+
+<div class="card">
+<h3>All Tasks</h3>
+<div id="taskList"><p style="text-align:center;color:#64748B;font-size:12px">Loading tasks...</p></div>
+</div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
-async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
-
 let allTasks = [];
-function openTaskModal(id){
-  document.getElementById('editTaskId').value='';
-  document.getElementById('modalTitle').innerText='Add New Task';
-  document.getElementById('taskTitle').value='';
-  document.getElementById('taskDesc').value='';
-  document.getElementById('taskReward').value='';
-  document.getElementById('taskLink').value='';
-  document.getElementById('taskType').value='daily';
-  document.getElementById('taskStatus').value='active';
-  if(id){
-    const t=allTasks.find(x=>x.id===id);
-    if(t){
-      document.getElementById('editTaskId').value=id;
-      document.getElementById('modalTitle').innerText='Edit Task';
-      document.getElementById('taskTitle').value=t.data.title||t.data.name||'';
-      document.getElementById('taskDesc').value=t.data.description||'';
-      document.getElementById('taskReward').value=t.data.reward||t.data.coins||'';
-      document.getElementById('taskLink').value=t.data.link||t.data.url||'';
-      document.getElementById('taskType').value=t.data.type||'daily';
-      document.getElementById('taskStatus').value=t.data.status||'active';
-    }
-  }
-  document.getElementById('taskModal').classList.add('show');
-}
-function closeTaskModal(){ document.getElementById('taskModal').classList.remove('show'); }
+auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadTasks(); });
 
-async function saveTaskHistory(taskId, oldData, type, newData){
-  try{
-    await db.collection('tasks').doc(taskId).collection('history').add({
-      type:type, oldData:oldData, newData:newData||{},
-      changedBy:auth.currentUser?auth.currentUser.email:ALLOWED_ADMIN_EMAIL,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-  }catch(e){ console.error(e); }
-}
-
-async function saveTask(){
-  const id=document.getElementById('editTaskId').value;
-  const title=document.getElementById('taskTitle').value.trim();
-  const desc=document.getElementById('taskDesc').value.trim();
-  const reward=parseInt(document.getElementById('taskReward').value)||0;
-  const link=document.getElementById('taskLink').value.trim();
-  const type=document.getElementById('taskType').value;
-  const status=document.getElementById('taskStatus').value;
-  if(!title){ alert('Enter Task Title'); return; }
-  if(reward<=0){ alert('Enter valid Reward Coins'); return; }
-  try{
-    const data={ title:title, name:title, description:desc, reward:reward, coins:reward, link:link, url:link, type:type, status:status, updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
-    if(id){
-      const old=allTasks.find(x=>x.id===id);
-      await saveTaskHistory(id, old?old.data:{}, 'TASK_UPDATE', data);
-      await db.collection('tasks').doc(id).update(data);
-    } else {
-      data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
-      await db.collection('tasks').add(data);
-    }
-    closeTaskModal();
-  }catch(e){ alert(e.message); }
-}
-async function toggleTask(id, currentStatus){
-  const newStatus=currentStatus==='active'?'inactive':'active';
-  try{
-    const old=allTasks.find(x=>x.id===id);
-    await saveTaskHistory(id, old?old.data:{}, 'TASK_STATUS_CHANGE', {status:newStatus});
-    await db.collection('tasks').doc(id).update({ status:newStatus, updatedAt:firebase.firestore.FieldValue.serverTimestamp() });
-  }catch(e){ alert(e.message); }
-}
-async function deleteTask(id){
-  if(!confirm('Delete this task? It will be removed from Website also.')) return;
-  try{
-    const old=allTasks.find(x=>x.id===id);
-    await saveTaskHistory(id, old?old.data:{}, 'TASK_DELETED', {});
-    await db.collection('tasks').doc(id).delete();
-  }catch(e){ alert(e.message); }
+async function loadTasks(){
+  const snap = await db.collection("tasks").get().catch(()=>null);
+  allTasks = []; if(snap) snap.forEach(doc=>{ allTasks.push({id:doc.id, ...doc.data()}); });
+  let active=0, inactive=0;
+  allTasks.forEach(t=>{ if(t.isActive!==false) active++; else inactive++; });
+  document.getElementById("totalTasks").innerText = allTasks.length;
+  document.getElementById("activeTasks").innerText = active;
+  document.getElementById("inactiveTasks").innerText = inactive;
+  renderTasks();
 }
 function renderTasks(){
-  if(allTasks.length===0){ document.getElementById('tasksList').innerHTML='<div class="card" style="text-align:center">No tasks found.<br><small style="color:#94A3B8">Click + Add New Task to create first task.</small></div>'; return; }
-  let html='';
+  const list = document.getElementById("taskList");
+  if(allTasks.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>No Tasks Found. Add Your First Task Above.</p>"; return; }
+  let html="";
   allTasks.forEach(t=>{
-    const d=t.data; const status=d.status||'active';
-    html+=`<div class="task-card"><div class="flex"><div><b>${d.title||d.name}</b><br><small style="color:#64748B">${d.description||''}<br>Type: ${d.type||'daily'} ${d.link?' - Link: '+d.link:''}</small><br><span class="pill" style="background:#FEF3C7;color:#92400E">${d.reward||d.coins||0} Coins</span> <span class="pill" style="background:${status==='active'?'#DCFCE7;color:#166534':'#FEE2E2;color:#991B1B'}">${status.toUpperCase()}</span></div><div><button class="btn-small ${status==='active'?'btn-toggle-on':'btn-toggle-off'}" onclick="toggleTask('${t.id}','${status}')">${status==='active'?'Active':'Inactive'}</button><button class="btn-small" style="background:#FEF3C7" onclick="openTaskModal('${t.id}')">Edit</button><button class="btn-small btn-del" onclick="deleteTask('${t.id}')">Delete</button></div></div></div>`;
+    const isActive = t.isActive!==false;
+    html += `<div class="task-card">
+    <div style="display:flex;justify-content:space-between;gap:8px"><div><b>${t.title||"Task"}</b><small>Type: ${t.type||"daily"} | Created: ${t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleDateString() : "-"}</small><span class="badge ${isActive?'badge-active':'badge-inactive'}">${isActive?'ENABLED':'DISABLED'}</span></div>
+    <div class="reward">${t.reward||t.coins||0} Coins</div></div>
+    <p>${t.description||""}</p>
+    <div class="actions">
+    <button class="${isActive?'btn-grey':'btn-green'}" onclick="toggleTask('${t.id}', ${isActive})">${isActive?'Disable':'Enable'}</button>
+    <button class="btn-orange" onclick="editTask('${t.id}', ${t.reward||t.coins||0})">Edit Reward</button>
+    <button class="btn-red" onclick="removeTask('${t.id}')">Remove Task</button>
+    <a href="task-history.html" class="btn-grey" style="text-decoration:none;padding:7px 10px">History</a>
+    </div></div>`;
   });
-  document.getElementById('tasksList').innerHTML=html;
+  list.innerHTML = html;
 }
-auth.onAuthStateChanged(async (user)=>{
-  if(!user){ window.location.href='index.html'; return; }
-  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
-  try{
-    const doc=await db.collection('users').doc(user.uid).get();
-    const data=doc.exists?doc.data():{};
-    if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; }
-  }catch(e){ window.location.href='index.html'; return; }
-  db.collection('tasks').orderBy('createdAt','desc').onSnapshot((snap)=>{
-    allTasks=[]; let active=0,inactive=0;
-    snap.forEach(doc=>{ allTasks.push({id:doc.id,data:[STRIPPED] if((doc.data().status||'active')==='active') active++; else inactive++; });
-    document.getElementById('totalTasks').innerText=snap.size;
-    document.getElementById('activeTasks').innerText=active;
-    document.getElementById('inactiveTasks').innerText=inactive;
-    renderTasks();
-  });
-});
+async function addTask(){
+  const title = document.getElementById("taskTitle").value.trim();
+  const desc = document.getElementById("taskDesc").value.trim();
+  const type = document.getElementById("taskType").value;
+  const reward = parseInt(document.getElementById("taskReward").value);
+  const link = document.getElementById("taskLink").value.trim();
+  if(!title || isNaN(reward)){ alert("Please Enter Task Title and Reward Coins"); return; }
+  await db.collection("tasks").add({title: title, description: desc, type: type, reward: reward, coins: reward, link: link, isActive: true, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+  document.getElementById("taskTitle").value=""; document.getElementById("taskDesc").value=""; document.getElementById("taskReward").value=""; document.getElementById("taskLink").value="";
+  alert("Task Added Successfully!"); loadTasks();
+}
+async function toggleTask(id, isActive){
+  await db.collection("tasks").doc(id).update({isActive: !isActive});
+  loadTasks();
+}
+async function editTask(id, oldReward){
+  const v = prompt("Enter New Reward Coins:", oldReward); if(v===null) return;
+  const n = parseInt(v); if(isNaN(n)){ alert("Please Enter Valid Number"); return; }
+  await db.collection("tasks").doc(id).update({reward: n, coins: n});
+  loadTasks();
+}
+async function removeTask(id){
+  if(!confirm("Do you want to remove this task? This cannot be undone.")) return;
+  await db.collection("tasks").doc(id).delete();
+  loadTasks();
+}
 </script>
 </body>
-</html>
+  </html>

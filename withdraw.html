@@ -1,145 +1,180 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Withdraw - GoldPlay Admin</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Withdrawal Management</title>
 <link rel="stylesheet" href="style.css">
 <style>
-.search-input{width:100%;padding:12px;border-radius:10px;border:1px solid #E2E8F0;margin-top:10px;font-size:14px;outline:none}
-.filter{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.filter button{padding:8px 14px;border:none;border-radius:20px;background:#F1F5F9;cursor:pointer;font-weight:700;font-size:12px}
-.filter button.active{background:#111;color:#fff}
-.w-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
-.w-card b{font-size:14px}
-.pill{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;margin-top:6px}
-.pill.pending{background:#FEF3C7;color:#92400E}
-.pill.approved{background:#DCFCE7;color:#166534}
-.pill.rejected{background:#FEE2E2;color:#991B1B}
-.pill.paid{background:#DBEAFE;color:#1E40AF}
-.btn-small{padding:9px 14px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-right:6px;margin-top:8px}
-.btn-approve{background:#16A34A;color:#fff}
-.btn-reject{background:#DC2626;color:#fff}
-.btn-paid{background:#2563EB;color:#fff}
-.info-row{display:flex;gap:20px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#64748B}
-.info-row b{color:#111;font-size:13px}
+*{box-sizing:border-box}
+body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.logo{font-size:26px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-home{background:#FF8C00;color:#fff;border:none;padding:9px 18px;border-radius:20px;font-weight:900;font-size:13px;cursor:pointer;text-decoration:none}
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
+.page-title{text-align:center;margin:16px 0 4px;font-size:26px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:13px;margin:0 0 16px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:#FFFFFF;border-radius:12px;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.stat .num{font-size:20px;font-weight:900}.stat .txt{font-size:12px;font-weight:800;color:#334155}
+.stat small{font-size:11px;color:#64748B;display:block;margin-top:3px;line-height:1.4}
+.c-orange{color:#EA580C}.c-green{color:#16A34A}.c-red{color:#DC2626}
+.search-box{background:#FFFFFF;border-radius:12px;padding:12px;display:flex;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:14px}
+.search-box input{flex:1;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:14px}
+.btn-orange{background:#FF8C00;color:#fff;border:none;padding:11px 16px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
+.btn-green{background:#16A34A;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-red{background:#DC2626;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-grey{background:#64748B;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.card{background:#FFFFFF;border-radius:12px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.card h3{margin:0 0 10px;font-size:15px}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filter-row button{padding:8px 12px;border-radius:20px;border:1px solid #E2E8F0;background:#fff;font-weight:800;font-size:12px;cursor:pointer}
+.filter-row button.active{background:#FF8C00;color:#fff;border-color:#FF8C00}
+.req-card{border-top:1px solid #F1F5F9;padding:12px 0}
+.req-card:first-of-type{border-top:none}
+.req-top{display:flex;justify-content:space-between;gap:8px}
+.req-top b{font-size:14px}.req-top small{font-size:11px;color:#64748B;display:block;margin-top:2px}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900}
+.badge-pending{background:#FEF3C7;color:#92400E}.badge-approved{background:#DCFCE7;color:#166534}.badge-rejected{background:#FEE2E2;color:#991B1B}
+.amt{font-size:14px;font-weight:900;color:#D97706;text-align:right;white-space:nowrap}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.info{font-size:12px;color:#475569;margin-top:6px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;padding:16px;overflow-y:auto}
+.modal-box{background:#fff;max-width:480px;margin:20px auto;border-radius:14px;padding:16px}
+.modal-box h3{margin:0 0 10px}
+.detail-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:13px}
+.detail-row b{color:#0F172A}.detail-row span{color:#475569;text-align:right}
+input,textarea{width:100%;padding:10px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;margin-bottom:8px}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page">
-<a class="back" href="dashboard.html">Back to Dashboard</a>
-<h2>Withdrawal Management</h2>
-<p style="color:#94A3B8;font-size:13px">Monitor and manage user withdrawal requests. Live from Website.</p>
-<div class="statgrid">
-<div class="stat"><small>Total Requests</small><b id="totalReq">0</b></div>
-<div class="stat"><small>Pending</small><b class="yellow" id="pendingReq">0</b></div>
-<div class="stat"><small>Approved</small><b class="green" id="approvedReq">0</b></div>
-<div class="stat"><small>Rejected</small><b class="red" id="rejectedReq">0</b></div>
-</div><br>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">🏠 Home</a></div>
+<div class="wrap">
+<div class="page-title">Withdrawal Management</div>
+<p class="page-sub">Approve / Reject Requests - GoldPlay Business Control Panel</p>
+
+<!-- 3 STATEMENTS -->
+<div class="stats">
+<div class="stat"><div class="num c-orange" id="pendingCount">0</div><div class="txt">Pending Requests</div><small id="pendingCoins">0 Coins Pending<br>0 USD Pending</small></div>
+<div class="stat"><div class="num c-green" id="approvedCount">0</div><div class="txt">Approved Requests</div><small id="approvedCoins">0 Coins Paid<br>0 USD Paid</small></div>
+<div class="stat"><div class="num c-red" id="rejectedCount">0</div><div class="txt">Rejected Requests</div><small id="rejectedCoins">0 Coins Returned<br>0 Requests Rejected</small></div>
+</div>
+
+<div class="search-box"><input id="searchInput" placeholder="Search by Name / Email / Account Number..." oninput="filterSearch()"><button class="btn-orange" onclick="loadReqs()">Search</button></div>
+
 <div class="card">
-<b>Withdrawal Requests</b>
-<input id="searchInput" class="search-input" placeholder="Search by request ID, user ID, name, email, amount..." oninput="renderWithdraws()">
-<div class="filter">
-<button id="f-all" class="active" onclick="setFilter('all')">All</button>
-<button id="f-pending" onclick="setFilter('pending')">Pending</button>
-<button id="f-approved" onclick="setFilter('approved')">Approved</button>
-<button id="f-rejected" onclick="setFilter('rejected')">Rejected</button>
-<button id="f-paid" onclick="setFilter('paid')">Paid</button>
+<h3>All Requests</h3>
+<div class="filter-row">
+<button class="active" onclick="filterReq('all',this)">All</button>
+<button onclick="filterReq('pending',this)">Pending</button>
+<button onclick="filterReq('approved',this)">Approved</button>
+<button onclick="filterReq('rejected',this)">Rejected</button>
 </div>
-<small style="color:#94A3B8" id="showingText">Loading...</small>
+<div id="reqList"><p style="text-align:center;color:#64748B;font-size:13px">Loading requests...</p></div>
 </div>
-<div id="withdrawList"><div class="card" style="text-align:center"><b>Loading Requests...</b><p style="color:#94A3B8;font-size:13px">Connecting to Website Firebase...</p></div></div>
 </div>
+
+<!-- DETAILS MODAL -->
+<div id="detailModal" class="modal"><div class="modal-box">
+<h3>📋 Request Details</h3>
+<div id="detailContent"></div>
+<button class="btn-grey" style="width:100%;margin-top:10px" onclick="closeDetail()">Close</button>
+</div></div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
-async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
-
-let allWithdraws = [];
+let allReqs = [];
 let currentFilter = 'all';
-function setFilter(f){ currentFilter=f; document.querySelectorAll('.filter button').forEach(b=>b.classList.remove('active')); document.getElementById('f-'+f).classList.add('active'); renderWithdraws(); }
+auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadReqs(); });
 
-function renderWithdraws(){
-  const q=(document.getElementById('searchInput').value||'').toLowerCase();
-  let filtered=allWithdraws.filter(w=>{
-    const d=w.data; const status=(d.status||'pending').toLowerCase();
-    if(currentFilter!=='all' && status!==currentFilter) return false;
-    if(!q) return true;
-    return w.id.toLowerCase().includes(q)||(d.userId||d.uid||'').toLowerCase().includes(q)||(d.userName||d.name||'').toLowerCase().includes(q)||(d.userEmail||d.email||'').toLowerCase().includes(q)||String(d.coins||d.amount||'').includes(q)||(d.method||'').toLowerCase().includes(q);
+async function loadReqs(){
+  const snap = await db.collection("withdrawals").get().catch(()=>null);
+  allReqs = []; if(snap) snap.forEach(doc=>{ allReqs.push({id:doc.id, ...doc.data()}); });
+  allReqs.sort((a,b)=>{ const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0; const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0; return tb-ta; });
+  let p=0,a=0,r=0, pCoins=0, aCoins=0, rCoins=0, aUsd=0, pUsd=0;
+  allReqs.forEach(x=>{
+    const c = parseFloat(x.coins||x.amount||0); const u = parseFloat(x.usdAmount||x.usd||0);
+    if(x.status==="pending"){ p++; pCoins+=c; pUsd+=u; }
+    else if(x.status==="approved"){ a++; aCoins+=c; aUsd+=u; }
+    else if(x.status==="rejected"){ r++; rCoins+=c; }
   });
-  document.getElementById('showingText').innerText='Showing '+filtered.length+' of '+allWithdraws.length+' requests';
-  if(filtered.length===0){ document.getElementById('withdrawList').innerHTML='<div class="card" style="text-align:center"><b>No Requests Found</b><p style="color:#94A3B8;font-size:13px">No withdrawal requests match your search or selected filter.</p></div>'; return; }
-  let html='';
-  filtered.forEach(w=>{
-    const d=w.data; const status=(d.status||'pending').toLowerCase();
-    const coins=d.coins||0; const pkr=d.pkr||d.amountPKR||d.amount||Math.floor(coins/10);
-    const dateStr=d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : 'Unknown';
-    const name=d.userName||d.name||d.userEmail||d.email||'Unknown User';
-    html+=`<div class="w-card"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><b>${name}</b><br><small style="color:#64748B">${d.userEmail||d.email||''}<br>Req ID: ${w.id}<br>User ID: ${d.userId||d.uid||'-'}</small></div><span class="pill ${status}">${status.toUpperCase()}</span></div>
-    <div class="info-row"><span>Coins<br><b>${coins}</b></span><span>PKR Amount<br><b>Rs ${pkr}</b></span><span>Method<br><b>${d.method||d.paymentMethod||'-'}</b></span><span>Account / Number<br><b>${d.account||d.accNum||d.accountNumber||'-'}</b></span><span>Account Name<br><b>${d.accountName||d.accName||'-'}</b></span><span>Date<br><b>${dateStr}</b></span></div>
-    ${status==='pending'?`<button class="btn-small btn-approve" onclick="updateStatus('${w.id}','approved')">Approve</button><button class="btn-small btn-reject" onclick="updateStatus('${w.id}','rejected')">Reject + Refund Coins</button>`:''}
-    ${status==='approved'?`<button class="btn-small btn-paid" onclick="updateStatus('${w.id}','paid')">Mark as Paid</button><button class="btn-small btn-reject" onclick="updateStatus('${w.id}','rejected')">Reject + Refund Coins</button>`:''}
-    </div>`;
+  document.getElementById("pendingCount").innerText = p;
+  document.getElementById("approvedCount").innerText = a;
+  document.getElementById("rejectedCount").innerText = r;
+  document.getElementById("pendingCoins").innerHTML = `${pCoins} Coins Pending<br>${pUsd.toFixed(2)} USD Pending`;
+  document.getElementById("approvedCoins").innerHTML = `${aCoins} Coins Paid<br>${aUsd.toFixed(2)} USD Paid`;
+  document.getElementById("rejectedCoins").innerHTML = `${rCoins} Coins Returned<br>${r} Requests Rejected`;
+  renderReqs();
+}
+function filterReq(f, btn){
+  currentFilter=f;
+  document.querySelectorAll(".filter-row button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active"); renderReqs();
+}
+function filterSearch(){
+  const q = document.getElementById("searchInput").value.toLowerCase().trim();
+  if(!q){ renderReqs(); return; }
+  const filtered = allReqs.filter(x => (x.userName||x.name||"").toLowerCase().includes(q) || (x.userEmail||x.email||"").toLowerCase().includes(q) || (x.account||x.accountNumber||x.walletAddress||"").toLowerCase().includes(q));
+  renderFiltered(filtered);
+}
+function renderReqs(){
+  let arr = allReqs;
+  if(currentFilter!=='all') arr = allReqs.filter(x=>x.status===currentFilter);
+  renderFiltered(arr);
+}
+function renderFiltered(arr){
+  const list = document.getElementById("reqList");
+  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>Koi request nahi hai</p>"; return; }
+  let html="";
+  arr.forEach(w=>{
+    const dateStr = w.createdAt && w.createdAt.toDate ? w.createdAt.toDate().toLocaleString() : "-";
+    html += `<div class="req-card">
+    <div class="req-top"><div><b>${w.userName||w.name||"User"}</b><small>${w.userEmail||w.email||""} • ${dateStr}</small><span class="badge badge-${w.status||"pending"}">${(w.status||"pending").toUpperCase()}</span></div>
+    <div class="amt">${w.coins||w.amount||0} Coins<br><small style="color:#64748B">${w.usdAmount||w.usd||""} USD</small></div></div>
+    <div class="info"><b>Method:</b> ${w.method||w.paymentMethod||"-"} | <b>Account:</b> ${w.account||w.accountNumber||w.walletAddress||"-"}</div>
+    <div class="actions">
+      <button class="btn-grey" onclick="openDetail('${w.id}')">Details</button>
+      ${w.status==="pending" ? `<button class="btn-green" onclick="approveReq('${w.id}')">Approve</button><button class="btn-red" onclick="rejectReq('${w.id}','${w.userId||w.uid||""}', ${w.coins||w.amount||0})">Reject</button>` : ""}
+    </div></div>`;
   });
-  document.getElementById('withdrawList').innerHTML=html;
+  list.innerHTML = html;
 }
-
-async function updateStatus(id, newStatus){
-  if(newStatus==='rejected'){ if(!confirm('Reject will refund coins to user. Continue?')) return; }
-  else{ if(!confirm('Change status to '+newStatus.toUpperCase()+'?')) return; }
-  try{
-    const wRef=db.collection('withdrawals').doc(id);
-    const wDoc=await wRef.get();
-    if(!wDoc.exists){ alert('Request not found'); return; }
-    const wData=wDoc.data();
-    const oldStatus=(wData.status||'pending').toLowerCase();
-    const userId=wData.userId||wData.uid;
-    const coins=wData.coins||0;
-    if(newStatus==='rejected' && oldStatus!=='rejected' && userId && coins>0){
-      const userRef=db.collection('users').doc(userId);
-      const userDoc=await userRef.get();
-      if(userDoc.exists){
-        const u=userDoc.data();
-        const currentCoins=Math.max(u.coins||0,u.balance||0,u.totalCoins||0,u.wallet||0);
-        const newTotal=currentCoins+coins;
-        // Save refund in user history - old record preserved
-        await db.collection('users').doc(userId).collection('history').add({
-          type:'WITHDRAW_REFUND',
-          reason:'Withdrawal Rejected - Refund - Req ID: '+id,
-          oldData:u,
-          newData:{coins:newTotal},
-          changedBy:auth.currentUser?auth.currentUser.email:ALLOWED_ADMIN_EMAIL,
-          createdAt:firebase.firestore.FieldValue.serverTimestamp()
-        });
-        await userRef.update({ coins:newTotal, balance:newTotal, totalCoins:newTotal, wallet:newTotal, updatedAt:firebase.firestore.FieldValue.serverTimestamp() });
-      }
-    }
-    await wRef.update({ status:newStatus, updatedAt:firebase.firestore.FieldValue.serverTimestamp(), refunded:newStatus==='rejected'?true:false, processedBy:auth.currentUser?auth.currentUser.email:ALLOWED_ADMIN_EMAIL, previousStatus:oldStatus });
-    if(newStatus==='rejected'){ alert('Rejected! '+coins+' Coins refunded to user.'); }
-  }catch(e){ alert(e.message); }
+function openDetail(id){
+  const w = allReqs.find(x=>x.id===id); if(!w) return;
+  const dateStr = w.createdAt && w.createdAt.toDate ? w.createdAt.toDate().toLocaleString() : "Not Available";
+  const acc = w.account||w.accountNumber||w.walletAddress||"-";
+  const accName = w.accountName||w.accountHolder||w.receiverName||"-";
+  document.getElementById("detailContent").innerHTML = `
+  <div class="detail-row"><b>User Name</b><span>${w.userName||w.name||"-"}</span></div>
+  <div class="detail-row"><b>User Email</b><span>${w.userEmail||w.email||"-"}</span></div>
+  <div class="detail-row"><b>Request Date & Time</b><span>${dateStr}</span></div>
+  <div class="detail-row"><b>Status</b><span>${(w.status||"pending").toUpperCase()}</span></div>
+  <div class="detail-row"><b>Coins</b><span>${w.coins||w.amount||0} Coins</span></div>
+  <div class="detail-row"><b>USD Amount</b><span>${w.usdAmount||w.usd||"-"} USD</span></div>
+  <div class="detail-row"><b>Payment Method</b><span>${w.method||w.paymentMethod||"-"}</span></div>
+  <div class="detail-row"><b>Receiver Name</b><span>${accName}</span></div>
+  <div class="detail-row"><b>Receiver Account</b><span>${acc} <button onclick="copyText('${acc}')" style="border:none;background:#FF8C00;color:#fff;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:800">Copy</button></span></div>
+  <div class="detail-row"><b>Reject Reason</b><span>${w.rejectReason||"-"}</span></div>
+  <div class="detail-row"><b>Request ID</b><span>${w.id}</span></div>`;
+  document.getElementById("detailModal").style.display="block";
 }
-
-auth.onAuthStateChanged(async (user)=>{
-  if(!user){ window.location.href='index.html'; return; }
-  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
-  try{
-    const doc=await db.collection('users').doc(user.uid).get();
-    const data=doc.exists?doc.data():{};
-    if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; }
-  }catch(e){ window.location.href='index.html'; return; }
-  db.collection('withdrawals').orderBy('createdAt','desc').onSnapshot((snap)=>{
-    allWithdraws=[]; let pending=0,approved=0,rejected=0;
-    snap.forEach((doc)=>{ const d=doc.data(); allWithdraws.push({id:doc.id,data:d}); const s=(d.status||'pending').toLowerCase(); if(s==='pending')pending++; if(s==='approved')approved++; if(s==='rejected')rejected++; });
-    document.getElementById('totalReq').innerText=snap.size;
-    document.getElementById('pendingReq').innerText=pending;
-    document.getElementById('approvedReq').innerText=approved;
-    document.getElementById('rejectedReq').innerText=rejected;
-    renderWithdraws();
-  },(err)=>{ document.getElementById('withdrawList').innerHTML='<div class="card" style="text-align:center"><b>Collection Not Found</b><p style="color:#94A3B8;font-size:13px">'+err.message+'</p></div>'; });
-});
+function closeDetail(){ document.getElementById("detailModal").style.display="none"; }
+function copyText(t){ navigator.clipboard.writeText(t); alert("Copy ho gaya: " + t); }
+async function approveReq(id){
+  if(!confirm("Approve karna hai? Payment bhej di hai?")) return;
+  await db.collection("withdrawals").doc(id).update({status:"approved", updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+  loadReqs();
+}
+async function rejectReq(id, userId, coins){
+  const reason = prompt("Reject ki wajah likho (User ko dikhegi):", "Details incorrect");
+  if(reason===null) return;
+  await db.collection("withdrawals").doc(id).update({status:"rejected", rejectReason: reason, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+  if(userId && coins>0){ await db.collection("users").doc(userId).update({coins: firebase.firestore.FieldValue.increment(coins)}); }
+  loadReqs();
+}
 </script>
 </body>
-  </html>
+</html>

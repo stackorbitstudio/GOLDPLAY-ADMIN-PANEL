@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Notifications</title>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.logo{font-size:26px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-home{background:#FF8C00;color:#fff;border:none;padding:9px 18px;border-radius:20px;font-weight:900;font-size:13px;cursor:pointer;text-decoration:none}
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
+.page-title{text-align:center;margin:16px 0 4px;font-size:26px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:13px;margin:0 0 16px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:#FFFFFF;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.stat .num{font-size:22px;font-weight:900}.stat .txt{font-size:12px;font-weight:800;color:#334155}
+.c-blue{color:#2563EB}.c-green{color:#16A34A}.c-orange{color:#EA580C}
+.card{background:#FFFFFF;border-radius:12px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+label{font-size:12px;font-weight:800;display:block;margin:10px 0 4px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:14px;font-family:Arial}
+textarea{resize:vertical;min-height:80px}
+.btn-orange{background:#FF8C00;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;width:100%;margin-top:12px}
+.btn-red{background:#DC2626;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-grey{background:#64748B;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:7px 12px;border-radius:20px;border:1px solid #E2E8F0;background:#F8FAFC;font-size:12px;font-weight:800;cursor:pointer}
+.chip.active{background:#FF8C00;color:#fff;border-color:#FF8C00}
+.noti-card{border-top:1px solid #F1F5F9;padding:12px 0}
+.noti-card:first-of-type{border-top:none}
+.noti-card b{font-size:14px}.noti-card small{font-size:11px;color:#64748B;display:block;margin-top:2px}
+.noti-card p{font-size:13px;color:#475569;margin:6px 0}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900}
+.badge-all{background:#DBEAFE;color:#1E40AF}.badge-active{background:#DCFCE7;color:#166534}.badge-blocked{background:#FEE2E2;color:#991B1B}.badge-one{background:#FEF3C7;color:#92400E}
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">🏠 Home</a></div>
+<div class="wrap">
+<div class="page-title">Notifications</div>
+<p class="page-sub">Send Message To Users - GoldPlay Business Control Panel</p>
+
+<div class="stats">
+<div class="stat"><div class="num c-blue" id="totalUsers">0</div><div class="txt">Total Users</div></div>
+<div class="stat"><div class="num c-green" id="totalNoti">0</div><div class="txt">Total Notifications</div></div>
+<div class="stat"><div class="num c-orange" id="todayNoti">0</div><div class="txt">Today Sent</div></div>
+</div>
+
+<div class="card">
+<h3>📣 New Notification Bhejo</h3>
+<label>Kis ko bhejna hai?</label>
+<div class="chip-row" id="targetRow">
+<button type="button" class="chip active" data-target="all" onclick="selectTarget(this)">🌍 All Users</button>
+<button type="button" class="chip" data-target="active" onclick="selectTarget(this)">✅ Active Users</button>
+<button type="button" class="chip" data-target="blocked" onclick="selectTarget(this)">⛔ Blocked Users</button>
+<button type="button" class="chip" data-target="one" onclick="selectTarget(this)">👤 Ek User ko</button>
+</div>
+<div id="oneUserBox" style="display:none">
+<label>Us User ka Email likho</label>
+<input id="oneEmail" placeholder="example@gmail.com">
+</div>
+<label>Title</label>
+<input id="notiTitle" placeholder="Example: Withdrawal Update">
+<label>Message</label>
+<textarea id="notiMsg" placeholder="Example: Aaj Withdrawal 6pm ko hoga, apni Request time pe bhejo..."></textarea>
+<label>Type</label>
+<select id="notiType">
+<option value="info">ℹ️ Info - Normal Message</option>
+<option value="warning">⚠️ Warning - Zaroori Message</option>
+<option value="offer">🎁 Offer - Bonus / Offer</option>
+<option value="maintenance">🛠️ Maintenance - App Band Hai</option>
+</select>
+<button class="btn-orange" onclick="sendNoti()">Send Notification</button>
+</div>
+
+<div class="card">
+<h3>History - Bheji hui Notifications</h3>
+<div id="notiList"><p style="text-align:center;color:#64748B;font-size:13px">Loading...</p></div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+let selectedTarget = "all";
+auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadStats(); loadNotis(); });
+
+function selectTarget(btn){
+  document.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+  btn.classList.add("active");
+  selectedTarget = btn.dataset.target;
+  document.getElementById("oneUserBox").style.display = selectedTarget==="one" ? "block" : "none";
+}
+async function loadStats(){
+  const uSnap = await db.collection("users").get();
+  document.getElementById("totalUsers").innerText = uSnap.size;
+  const nSnap = await db.collection("notifications").get().catch(()=>null);
+  if(nSnap){
+    document.getElementById("totalNoti").innerText = nSnap.size;
+    let today=0; const now = new Date(); now.setHours(0,0,0,0);
+    nSnap.forEach(doc=>{ const d=doc.data(); if(d.createdAt && d.createdAt.toDate && d.createdAt.toDate() >= now) today++; });
+    document.getElementById("todayNoti").innerText = today;
+  }
+}
+async function loadNotis(){
+  const snap = await db.collection("notifications").orderBy("createdAt","desc").limit(20).get().catch(()=>null);
+  const list = document.getElementById("notiList");
+  if(!snap || snap.empty){ list.innerHTML="<p style='text-align:center;color:#64748B'>Koi Notification nahi bheji gayi</p>"; return; }
+  let html="";
+  snap.forEach(doc=>{
+    const d = doc.data();
+    const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "";
+    const badge = d.target==="all" ? "badge-all All Users" : d.target==="active" ? "badge-active Active Users" : d.target==="blocked" ? "badge-blocked Blocked Users" : "badge-one One User";
+    html += `<div class="noti-card"><b>${d.title||"Notification"}</b><small>${dt} • <span class="badge ${badge.split(" ")[0]}">${badge.split(" ").slice(1).join(" ")}</span> • Type: ${d.type||"info"}</small><p>${d.message||""}</p><button class="btn-red" onclick="deleteNoti('${doc.id}')">Delete</button></div>`;
+  });
+  list.innerHTML = html;
+}
+async function sendNoti(){
+  const title = document.getElementById("notiTitle").value.trim();
+  const msg = document.getElementById("notiMsg").value.trim();
+  const type = document.getElementById("notiType").value;
+  const oneEmail = document.getElementById("oneEmail").value.trim();
+  if(!title || !msg){ alert("Title aur Message dono likho"); return; }
+  if(selectedTarget==="one" && !oneEmail){ alert("Ek User ka Email likho"); return; }
+  if(!confirm("Ye Notification bhejni hai?")) return;
+  await db.collection("notifications").add({
+    title: title, message: msg, type: type, target: selectedTarget, oneEmail: oneEmail || "",
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(), read: false
+  });
+  document.getElementById("notiTitle").value=""; document.getElementById("notiMsg").value="";
+  alert("Notification bhej di gayi!");
+  loadStats(); loadNotis();
+}
+async function deleteNoti(id){
+  if(!confirm("Delete karna hai?")) return;
+  await db.collection("notifications").doc(id).delete();
+  loadStats(); loadNotis();
+}
+</script>
+</body>
+  </html>

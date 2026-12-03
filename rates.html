@@ -1,231 +1,134 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rates - GoldPlay Admin</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Rates Management</title>
 <link rel="stylesheet" href="style.css">
 <style>
-.search-input{width:100%;padding:12px;border-radius:10px;border:1px solid #E2E8F0;margin-top:10px;font-size:14px;outline:none}
-.filter{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.filter button{padding:8px 14px;border:none;border-radius:20px;background:#F1F5F9;cursor:pointer;font-weight:700;font-size:12px}
-.filter button.active{background:#111;color:#fff}
-.btn-small{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-left:5px}
-.rate-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
-.modal.show{display:flex}
-.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:380px;color:#111}
-.modal-box input,.modal-box select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:6px 0;font-size:14px;box-sizing:border-box}
-.note{background:#FEF3C7;border-radius:12px;padding:12px;font-size:12px;color:#92400E;margin-top:12px}
+*{box-sizing:border-box}
+body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.logo{font-size:26px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-home{background:#FF8C00;color:#fff;border:none;padding:9px 18px;border-radius:20px;font-weight:900;font-size:13px;cursor:pointer;text-decoration:none}
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
+.page-title{text-align:center;margin:16px 0 4px;font-size:26px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:13px;margin:0 0 16px}
+.card{background:#FFFFFF;border-radius:12px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+.big-rate{text-align:center;background:#FFFBEB;border:1px solid #FACC15;border-radius:12px;padding:14px;margin-bottom:14px}
+.big-rate .num{font-size:28px;font-weight:900;color:#D97706}
+.big-rate small{font-size:12px;color:#64748B}
+label{font-size:12px;font-weight:800;display:block;margin:10px 0 4px}
+input{width:100%;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:14px}
+input:focus{border-color:#FF8C00}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-orange{background:#FF8C00;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;width:100%;margin-top:12px}
+.btn-green{background:#16A34A;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.preview{background:#F8FAFC;border-radius:10px;padding:10px;font-size:13px;line-height:1.6;margin-top:10px}
+.hist-row{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #F1F5F9;font-size:13px}
+.hist-row:first-of-type{border-top:none}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page">
-<a class="back" href="dashboard.html">Back to Dashboard</a>
-<h2>Conversion Rates</h2>
-<p style="color:#94A3B8;font-size:13px">Manage GoldPlay Coin conversion. Same rate will apply in Website, Wallet and Withdraw.</p>
-<button class="btn-green" onclick="openRateModal()">+ Add New Rate</button>
-<div class="note"><b>Current Correct Rate:</b> 1 Coin = Rs 0.1 | 1000 Coins = Rs 100 | 5000 Coins = Rs 500. Keep PKR rate at 0.1 to keep Website calculation correct.</div>
-<div class="statgrid" style="margin-top:12px">
-<div class="stat"><small>Total Currencies</small><b id="totalRates">0</b></div>
-<div class="stat"><small>Active Rates</small><b class="green" id="activeRates">0</b></div>
-<div class="stat"><small>Inactive Rates</small><b class="red" id="inactiveRates">0</b></div>
-</div><br>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">🏠 Home</a></div>
+<div class="wrap">
+<div class="page-title">Rates Management</div>
+<p class="page-sub">GP Coin / USD Rate Control</p>
+
+<div class="big-rate">
+<div class="num" id="currentRate">Loading...</div>
+<small>Current Rate - 1 GP Coin = ? USD</small>
+<div style="font-size:13px;font-weight:800;margin-top:6px" id="currentLimits">Min: 1000 | Max: 50000 | 1 Per Week</div>
+</div>
+
 <div class="card">
-<b>Currency Rate Directory</b>
-<input id="searchInput" class="search-input" placeholder="Search currency name, code, symbol or rate..." oninput="renderRates()">
-<div class="filter">
-<button id="f-all" class="active" onclick="setFilter('all')">All</button>
-<button id="f-active" onclick="setFilter('active')">Active</button>
-<button id="f-inactive" onclick="setFilter('inactive')">Inactive</button>
+<h3>💱 Update Conversion Rate</h3>
+<label>1 GP Coin = Kitne USD ? (GP Coin / USD)</label>
+<input id="gpToUsd" type="number" step="0.0001" placeholder="Example: 0.001">
+<div class="row">
+<div><label>Minimum Withdrawal (Coins)</label><input id="minWithdraw" type="number" placeholder="1000"></div>
+<div><label>Maximum Withdrawal (Coins)</label><input id="maxWithdraw" type="number" placeholder="50000"></div>
+</div>
+<label>1 Week me Kitni Withdrawal Allowed?</label>
+<input id="weeklyLimit" type="number" placeholder="1">
+<div class="preview" id="previewBox">Preview yahan dikhega...</div>
+<button class="btn-orange" onclick="updateRate()">Update Rate</button>
+</div>
+
+<div class="card">
+<h3>Rate History</h3>
+<div id="historyList"><p style="text-align:center;color:#64748B;font-size:13px">Loading history...</p></div>
 </div>
 </div>
-<div id="ratesList">Loading rates...</div>
-</div>
-<div class="modal" id="rateModal"><div class="modal-box">
-<h3 style="margin:0" id="modalTitle">Add New Rate</h3>
-<input type="hidden" id="editRateId">
-<label style="font-size:12px;font-weight:700">Select Country - Currency Auto Select Hogi</label>
-<select id="rateCountry" onchange="onCountryChange()"></select>
-<input id="rateCurrency" placeholder="Currency Name e.g. Pakistani Rupee" readonly>
-<input id="rateCode" placeholder="Code e.g. PKR" readonly>
-<input id="rateSymbol" placeholder="Symbol e.g. Rs" readonly>
-<input id="ratePerCoin" type="number" step="0.00001" placeholder="Rate Per 1 Coin e.g. 0.1 for PKR">
-<input id="rateCoins" type="number" placeholder="Example Coins e.g. 1000" value="1000">
-<select id="rateStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
-<p id="previewText" style="font-size:12px;color:#666"></p>
-<button class="btn-green" style="width:100%;padding:12px" onclick="saveRate()">Save Rate</button>
-<button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeRateModal()">Cancel</button>
-</div></div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
-async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
+auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadRate(); loadHistory(); });
 
-// 30 COUNTRIES - Currency Auto Select
-const COUNTRIES = [
-  { country:'Pakistan', currency:'Pakistani Rupee', code:'PKR', symbol:'Rs', rate:0.1 },
-  { country:'India', currency:'Indian Rupee', code:'INR', symbol:'Rs', rate:0.03 },
-  { country:'United States', currency:'US Dollar', code:'USD', symbol:'$', rate:0.00035 },
-  { country:'United Kingdom', currency:'British Pound', code:'GBP', symbol:'£', rate:0.00027 },
-  { country:'United Arab Emirates', currency:'UAE Dirham', code:'AED', symbol:'AED', rate:0.00128 },
-  { country:'Saudi Arabia', currency:'Saudi Riyal', code:'SAR', symbol:'SAR', rate:0.00131 },
-  { country:'Qatar', currency:'Qatari Riyal', code:'QAR', symbol:'QAR', rate:0.00127 },
-  { country:'Kuwait', currency:'Kuwaiti Dinar', code:'KWD', symbol:'KWD', rate:0.00011 },
-  { country:'Oman', currency:'Omani Rial', code:'OMR', symbol:'OMR', rate:0.00013 },
-  { country:'Bahrain', currency:'Bahraini Dinar', code:'BHD', symbol:'BHD', rate:0.00013 },
-  { country:'Canada', currency:'Canadian Dollar', code:'CAD', symbol:'$', rate:0.00048 },
-  { country:'Australia', currency:'Australian Dollar', code:'AUD', symbol:'$', rate:0.00053 },
-  { country:'Germany', currency:'Euro', code:'EUR', symbol:'€', rate:0.00032 },
-  { country:'France', currency:'Euro', code:'EUR', symbol:'€', rate:0.00032 },
-  { country:'Italy', currency:'Euro', code:'EUR', symbol:'€', rate:0.00032 },
-  { country:'Spain', currency:'Euro', code:'EUR', symbol:'€', rate:0.00032 },
-  { country:'Netherlands', currency:'Euro', code:'EUR', symbol:'€', rate:0.00032 },
-  { country:'Turkey', currency:'Turkish Lira', code:'TRY', symbol:'₺', rate:0.014 },
-  { country:'Malaysia', currency:'Malaysian Ringgit', code:'MYR', symbol:'RM', rate:0.0016 },
-  { country:'Indonesia', currency:'Indonesian Rupiah', code:'IDR', symbol:'Rp', rate:0.0058 },
-  { country:'Philippines', currency:'Philippine Peso', code:'PHP', symbol:'₱', rate:0.020 },
-  { country:'Bangladesh', currency:'Bangladeshi Taka', code:'BDT', symbol:'৳', rate:0.038 },
-  { country:'Nepal', currency:'Nepalese Rupee', code:'NPR', symbol:'Rs', rate:0.048 },
-  { country:'Sri Lanka', currency:'Sri Lankan Rupee', code:'LKR', symbol:'Rs', rate:0.105 },
-  { country:'China', currency:'Chinese Yuan', code:'CNY', symbol:'¥', rate:0.0025 },
-  { country:'Japan', currency:'Japanese Yen', code:'JPY', symbol:'¥', rate:0.052 },
-  { country:'South Korea', currency:'South Korean Won', code:'KRW', symbol:'₩', rate:0.48 },
-  { country:'Russia', currency:'Russian Ruble', code:'RUB', symbol:'₽', rate:0.028 },
-  { country:'Brazil', currency:'Brazilian Real', code:'BRL', symbol:'R$', rate:0.0019 },
-  { country:'South Africa', currency:'South African Rand', code:'ZAR', symbol:'R', rate:0.0065 }
-];
-
-function fillCountryDropdown(selectedCountry){
-  const sel=document.getElementById('rateCountry');
-  sel.innerHTML='<option value="">Select Country</option>';
-  COUNTRIES.forEach(c=>{
-    const opt=document.createElement('option');
-    opt.value=c.country; opt.textContent=c.country;
-    if(c.country===selectedCountry) opt.selected=true;
-    sel.appendChild(opt);
-  });
-}
-function onCountryChange(){
-  const country=document.getElementById('rateCountry').value;
-  const found=COUNTRIES.find(c=>c.country===country);
-  if(!found) return;
-  document.getElementById('rateCurrency').value=found.currency;
-  document.getElementById('rateCode').value=found.code;
-  document.getElementById('rateSymbol').value=found.symbol;
-  document.getElementById('ratePerCoin').value=found.rate;
-  updatePreview();
-}
-function updatePreview(){
-  const coins=parseInt(document.getElementById('rateCoins').value)||1000;
-  const rate=parseFloat(document.getElementById('ratePerCoin').value)||0;
-  const sym=document.getElementById('rateSymbol').value||'';
-  document.getElementById('previewText').innerText=coins+' Coins = '+sym+' '+(coins*rate).toFixed(2);
-}
-document.addEventListener('input', e=>{ if(e.target.id==='rateCoins'||e.target.id==='ratePerCoin') updatePreview(); });
-
-let allRates = [];
-let currentFilter = 'all';
-function setFilter(f){ currentFilter=f; document.querySelectorAll('.filter button').forEach(b=>b.classList.remove('active')); document.getElementById('f-'+f).classList.add('active'); renderRates(); }
-
-function openRateModal(id){
-  document.getElementById('editRateId').value='';
-  document.getElementById('modalTitle').innerText='Add New Rate';
-  fillCountryDropdown('Pakistan');
-  document.getElementById('rateCurrency').value='Pakistani Rupee';
-  document.getElementById('rateCode').value='PKR';
-  document.getElementById('rateSymbol').value='Rs';
-  document.getElementById('ratePerCoin').value=0.1;
-  document.getElementById('rateCoins').value=1000;
-  document.getElementById('rateStatus').value='active';
-  updatePreview();
-  if(id){
-    const r=allRates.find(x=>x.id===id);
-    if(r){
-      document.getElementById('editRateId').value=id;
-      document.getElementById('modalTitle').innerText='Edit Rate';
-      fillCountryDropdown(r.data.country || '');
-      document.getElementById('rateCurrency').value=r.data.currency||'';
-      document.getElementById('rateCode').value=r.data.code||'';
-      document.getElementById('rateSymbol').value=r.data.symbol||'';
-      document.getElementById('ratePerCoin').value=r.data.ratePerCoin||'';
-      document.getElementById('rateCoins').value=r.data.exampleCoins||1000;
-      document.getElementById('rateStatus').value=r.data.status||'active';
+async function loadRate(){
+  try{
+    const d = await db.collection("rates").doc("conversion").get();
+    if(d.exists){
+      const r = d.data();
+      document.getElementById("currentRate").innerText = `1 GP Coin = ${r.gpToUsd || r.rate || "0.001"} USD`;
+      document.getElementById("currentLimits").innerText = `Min: ${r.minWithdraw||1000} | Max: ${r.maxWithdraw||50000} | ${r.weeklyLimit||1} Per Week`;
+      document.getElementById("gpToUsd").value = r.gpToUsd || r.rate || "";
+      document.getElementById("minWithdraw").value = r.minWithdraw || 1000;
+      document.getElementById("maxWithdraw").value = r.maxWithdraw || 50000;
+      document.getElementById("weeklyLimit").value = r.weeklyLimit || 1;
+      updatePreview();
+    } else {
+      document.getElementById("currentRate").innerText = "1 GP Coin = 0.001 USD (Default)";
+      document.getElementById("gpToUsd").value = 0.001;
+      document.getElementById("minWithdraw").value = 1000;
+      document.getElementById("maxWithdraw").value = 50000;
+      document.getElementById("weeklyLimit").value = 1;
       updatePreview();
     }
-  }
-  document.getElementById('rateModal').classList.add('show');
+  }catch(e){ document.getElementById("currentRate").innerText = "Rate load nahi hua"; }
 }
-function closeRateModal(){ document.getElementById('rateModal').classList.remove('show'); }
 
-async function saveRateHistory(rateId, oldData, type, newData){
-  try{ await db.collection('rates').doc(rateId).collection('history').add({ type:type, oldData:oldData, newData:newData||{}, changedBy:auth.currentUser?auth.currentUser.email:ALLOWED_ADMIN_EMAIL, createdAt:firebase.firestore.FieldValue.serverTimestamp() }); }catch(e){ console.error(e); }
+function updatePreview(){
+  const rate = parseFloat(document.getElementById("gpToUsd").value) || 0;
+  const min = parseInt(document.getElementById("minWithdraw").value) || 1000;
+  const max = parseInt(document.getElementById("maxWithdraw").value) || 50000;
+  document.getElementById("previewBox").innerHTML = `👉 <b>1000 Coins</b> = ${(1000*rate).toFixed(2)} USD &nbsp; | &nbsp; <b>${min} Coins</b> = ${(min*rate).toFixed(2)} USD (Min) &nbsp; | &nbsp; <b>${max} Coins</b> = ${(max*rate).toFixed(2)} USD (Max)`;
 }
-async function saveRate(){
-  const id=document.getElementById('editRateId').value;
-  const country=document.getElementById('rateCountry').value;
-  const currency=document.getElementById('rateCurrency').value.trim();
-  const code=document.getElementById('rateCode').value.trim().toUpperCase();
-  const symbol=document.getElementById('rateSymbol').value.trim();
-  const perCoin=parseFloat(document.getElementById('ratePerCoin').value);
-  const exCoins=parseInt(document.getElementById('rateCoins').value)||1000;
-  const status=document.getElementById('rateStatus').value;
-  if(!country||!currency||!code||!perCoin){ alert('Select Country and Rate Per Coin'); return; }
+document.getElementById("gpToUsd").addEventListener("input", updatePreview);
+document.getElementById("minWithdraw").addEventListener("input", updatePreview);
+document.getElementById("maxWithdraw").addEventListener("input", updatePreview);
+
+async function updateRate(){
+  const gpToUsd = parseFloat(document.getElementById("gpToUsd").value);
+  const minWithdraw = parseInt(document.getElementById("minWithdraw").value);
+  const maxWithdraw = parseInt(document.getElementById("maxWithdraw").value);
+  const weeklyLimit = parseInt(document.getElementById("weeklyLimit").value);
+  if(isNaN(gpToUsd) || gpToUsd<=0){ alert("Sahi Rate likho"); return; }
+  if(!confirm(`Rate Update karna hai?\n1 GP Coin = ${gpToUsd} USD\nMin: ${minWithdraw} | Max: ${maxWithdraw}`)) return;
+  await db.collection("rates").doc("conversion").set({
+    gpToUsd: gpToUsd, rate: gpToUsd, minWithdraw: minWithdraw, maxWithdraw: maxWithdraw, weeklyLimit: weeklyLimit,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }, {merge:true});
+  await db.collection("ratesHistory").add({
+    gpToUsd: gpToUsd, minWithdraw: minWithdraw, maxWithdraw: maxWithdraw,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  alert("Rate Update ho gaya!");
+  loadRate(); loadHistory();
+}
+
+async function loadHistory(){
   try{
-    const data={ country, currency, code, symbol, ratePerCoin:perCoin, exampleCoins:exCoins, exampleValue:perCoin*exCoins, status, updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
-    if(id){ const old=allRates.find(x=>x.id===id); await saveRateHistory(id, old?old.data:{}, 'RATE_UPDATE', data); await db.collection('rates').doc(id).update(data); }
-    else{ data.createdAt=firebase.firestore.FieldValue.serverTimestamp(); await db.collection('rates').add(data); }
-    if(code==='PKR'){ await db.collection('settings').doc('rates').set({ coinRate:perCoin, pkrRate:perCoin, updatedAt:firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }); }
-    closeRateModal();
-  }catch(e){ alert(e.message); }
-}
-async function toggleRate(id,cur){
-  const ns=cur==='active'?'inactive':'active';
-  try{ const old=allRates.find(x=>x.id===id); await saveRateHistory(id, old?old.data:{}, 'RATE_STATUS_CHANGE', {status:ns}); await db.collection('rates').doc(id).update({ status:ns, updatedAt:firebase.firestore.FieldValue.serverTimestamp() }); }catch(e){ alert(e.message); }
-}
-async function deleteRate(id){
-  if(!confirm('Delete this rate?')) return;
-  try{ const old=allRates.find(x=>x.id===id); await saveRateHistory(id, old?old.data:{}, 'RATE_DELETED', {}); await db.collection('rates').doc(id).delete(); }catch(e){ alert(e.message); }
-}
-function renderRates(){
-  const q=(document.getElementById('searchInput').value||'').toLowerCase();
-  let filtered=allRates.filter(r=>{
-    const d=r.data; const st=d.status||'active';
-    if(currentFilter!=='all' && st!==currentFilter) return false;
-    if(!q) return true;
-    return (d.country||'').toLowerCase().includes(q)||(d.currency||'').toLowerCase().includes(q)||(d.code||'').toLowerCase().includes(q)||(d.symbol||'').toLowerCase().includes(q)||String(d.ratePerCoin||'').includes(q);
-  });
-  if(filtered.length===0){ document.getElementById('ratesList').innerHTML='<div class="card" style="text-align:center">No rates found.<br><small style="color:#94A3B8">Click + Add New Rate to create first rate.</small></div>'; return; }
-  let html='';
-  filtered.forEach(r=>{
-    const d=r.data; const st=d.status||'active';
-    const exCoins=d.exampleCoins||1000; const exVal=d.exampleValue||(d.ratePerCoin*exCoins);
-    html+=`<div class="rate-card"><div class="flex"><div><b>${d.country||''} - ${d.code} - ${d.currency}</b><br><small style="color:#64748B">1 Coin = ${d.symbol} ${d.ratePerCoin}</small></div><b class="green">${exCoins} Coins = ${d.symbol} ${exVal}</b></div><div style="margin-top:10px"><button class="btn-small ${st==='active'?'btn-green':'btn-dark'}" onclick="toggleRate('${r.id}','${st}')">${st==='active'?'Active':'Inactive'}</button><button class="btn-small" style="background:#FEF3C7" onclick="openRateModal('${r.id}')">Edit</button><button class="btn-small" style="background:#111;color:#fff" onclick="deleteRate('${r.id}')">Delete</button></div></div>`;
-  });
-  document.getElementById('ratesList').innerHTML=html;
-}
-auth.onAuthStateChanged(async (user)=>{
-  if(!user){ window.location.href='index.html'; return; }
-  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
-  try{ const doc=await db.collection('users').doc(user.uid).get(); const data=doc.exists?doc.data():{}; if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; } }catch(e){ window.location.href='index.html'; return; }
-  db.collection('rates').orderBy('createdAt','desc').onSnapshot((snap)=>{
-    allRates=[]; let active=0,inactive=0;
-    snap.forEach(doc=>{ allRates.push({id:doc.id,data:[STRIPPED] if((doc.data().status||'active')==='active') active++; else inactive++; });
-    document.getElementById('totalRates').innerText=snap.size;
-    document.getElementById('activeRates').innerText=active;
-    document.getElementById('inactiveRates').innerText=inactive;
-    renderRates();
-    if(snap.empty){ seedRates(); }
-  });
-});
-async function seedRates(){
-  for(let c of COUNTRIES.slice(0,3)){
-    await db.collection('rates').add({ country:c.country, currency:c.currency, code:c.code, symbol:c.symbol, ratePerCoin:c.rate, exampleCoins:1000, exampleValue:c.rate*1000, status:'active', createdAt:firebase.firestore.FieldValue.serverTimestamp() });
-  }
-  await db.collection('settings').doc('rates').set({ coinRate:0.1, pkrRate:0.1 }, { merge:true });
+    const snap = await db.collection("ratesHistory").orderBy("createdAt","desc").limit(10).get();
+    if(snap.empty){ document.getElementById("historyList").innerHTML="<p style='text-align:center;color:#64748B'>Koi History nahi</p>"; return; }
+    let html="";
+    snap.forEach(doc=>{ const d=doc.data(); const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : ""; html += `<div class="hist-row"><span>1 GP Coin = <b>${d.gpToUsd} USD</b> | Min ${d.minWithdraw} | Max ${d.maxWithdraw}</span><small>${dt}</small></div>`; });
+    document.getElementById("historyList").innerHTML = html;
+  }catch(e){ document.getElementById("historyList").innerHTML="<p style='text-align:center;color:#64748B'>History load nahi hui</p>"; }
 }
 </script>
 </body>

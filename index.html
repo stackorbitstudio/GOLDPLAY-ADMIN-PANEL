@@ -1,33 +1,41 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GoldPlay Admin</title>
-<link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Admin Login</title>
 <style>
-.login-wrap{max-width:400px;margin:70px auto;padding:20px}
-.logo-big{text-align:center;font-size:36px;font-weight:900}
-.logo-big span{color:#FACC15}
-.sub{text-align:center;color:#94A3B8;font-size:13px}
-.login-card{background:#fff;border-radius:16px;padding:20px;margin-top:16px;color:#111;box-shadow:0 10px 25px rgba(0,0,0,0.1);text-align:center}
-.btn-google{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#111;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
-.btn-google:disabled{background:#f1f1f1;cursor:not-allowed}
-.err{color:#DC2626;display:none;text-align:center;font-size:13px;margin-top:10px}
-.loading{display:none;text-align:center;color:#666;font-size:13px;margin-top:10px}
-.admin-mail{font-size:12px;color:#94A3B8;margin-top:12px}
+*{box-sizing:border-box}
+body{margin:0;background:#0F0F0F;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px}
+.box{text-align:center;width:100%;max-width:380px}
+.logo{font-size:42px;font-weight:900;color:#fff}.logo span{color:#FACC15}
+.sub{color:#9CA3AF;margin:6px 0 20px}
+.card{background:#fff;border-radius:16px;padding:20px;text-align:left}
+label{font-size:12px;font-weight:800;display:block;margin:10px 0 4px}
+input{width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:10px;outline:none;font-size:14px}
+.btn-orange{width:100%;padding:13px;border:none;border-radius:10px;background:#FF8C00;color:#fff;font-weight:900;font-size:15px;cursor:pointer;margin-top:12px}
+.btn-white{width:100%;padding:13px;border:1px solid #E5E7EB;border-radius:10px;background:#fff;font-weight:900;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+#msg{color:#EF4444;font-size:13px;font-weight:700;margin-top:12px;min-height:18px;white-space:pre-wrap;text-align:center}
+#debug{color:#92400E;font-size:11px;margin-top:8px;word-break:break-all;text-align:center}
+small{color:#9CA3AF;font-size:12px;display:block;margin-top:10px;text-align:center}
+hr{border:none;border-top:1px solid #F1F5F9;margin:14px 0}
 </style>
 </head>
 <body>
-<div class="login-wrap">
-<h1 class="logo-big">GOLD<span>PLAY</span></h1>
-<p class="sub">Administration Dashboard</p>
-<div class="login-card">
-<button class="btn-google" id="googleBtn" onclick="loginWithGoogle()">
-<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20"> Login with Google
-</button>
-<p id="loading" class="loading">Checking...</p>
-<p id="err" class="err"></p>
-<p class="admin-mail">Only Authorized Admin Gmail can login.<br>2-Factor Verification by Google.</p>
+<div class="box">
+<div class="logo">GOLD<span>PLAY</span></div>
+<div class="sub">Administration Dashboard</div>
+<div class="card">
+<label>Email</label>
+<input id="email" type="email" value="zaheerbinzia@gmail.com">
+<label>Password</label>
+<input id="password" type="password" placeholder="Tumhara Firebase wala Password">
+<button class="btn-orange" id="emailLoginBtn">Login with Email</button>
+<hr>
+<button class="btn-white" id="googleBtn">🇬 Login with Google</button>
+<div id="msg"></div>
+<div id="debug"></div>
+<small>Admin ka Account Email/Password se bana hai, isliye Email se Login karo. Google se naya UID ban jayega.</small>
 </div>
 </div>
 
@@ -36,82 +44,59 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-// ALLOWED_ADMIN_EMAIL app.js se aa raha hai, dobara const mat likhna
+const msgEl = document.getElementById("msg");
+const debugEl = document.getElementById("debug");
+function showMsg(t){ msgEl.innerText = t; }
 
-function showErr(msg){
-  const e = document.getElementById('err');
-  e.innerText = msg;
-  e.style.display='block';
-  document.getElementById('loading').style.display='none';
-  document.getElementById('googleBtn').disabled=false;
-}
-
-async function checkAdminAndGo(user){
-  if(!user) return false;
-  // 1. Gmail check
-  if(user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()){
-    await auth.signOut();
-    throw new Error('Access Denied! Ye Gmail Admin nahi hai: ' + user.email);
-  }
-  // 2. Firestore check - agar doc nahi hai ya isAdmin nahi hai to KHUD bana do
+async function checkAdmin(user){
+  showMsg("Checking Admin... " + user.email);
   try{
-    const ref = db.collection('users').doc(user.uid);
-    const doc = await ref.get();
-    const data = doc.exists ? doc.data() : {};
-    const isAdmin = data.role === 'admin' || data.isAdmin === true;
-    if(!isAdmin){
-      // Auto-fix: Admin Gmail hai to Firestore me Admin bana do
-      await ref.set({
-        email: user.email,
-        name: user.displayName || 'Admin',
-        role: 'admin',
-        isAdmin: true,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        createdAt: doc.exists ? (data.createdAt || firebase.firestore.FieldValue.serverTimestamp()) : firebase.firestore.FieldValue.serverTimestamp()
-      }, {merge:true});
+    const doc = await db.collection("users").doc(user.uid).get();
+    if(!doc.exists){
+      showMsg("Firestore me User nahi mila! UID: " + user.uid + " - Tum Google se login kiye ho, Email se login karo.");
+      debugEl.innerText = "Auth UID: " + user.uid + " | Provider: " + user.providerData.map(p=>p.providerId).join(",");
+      return;
+    }
+    const data = doc.data();
+    debugEl.innerText = "isAdmin = " + data.isAdmin + " | Type = " + typeof data.isAdmin;
+    if(data.isAdmin === true){
+      showMsg("Admin Confirmed! Dashboard khul raha hai...");
+      setTimeout(()=> window.location.href = "dashboard.html", 500);
+    } else {
+      showMsg("Tum Admin nahi ho! isAdmin = " + data.isAdmin);
     }
   }catch(e){
-    // Agar Firestore Rules rok rahe hain to bhi Dashboard pe bhej do kyunki Gmail to Admin wali hai
-    console.log('Firestore check fail, but email is admin, allowing:', e);
+    showMsg("Firestore Error: " + e.message);
   }
-  window.location.href = 'dashboard.html';
-  return true;
 }
 
-async function loginWithGoogle(){
-  const loadEl = document.getElementById('loading');
-  const btn = document.getElementById('googleBtn');
-  document.getElementById('err').style.display='none';
-  btn.disabled=true;
-  loadEl.style.display='block';
-  loadEl.innerText='Opening Google...';
+auth.getRedirectResult().then((r)=>{ if(r && r.user) checkAdmin(r.user); }).catch(e=> showMsg("Google Error: " + e.message));
+
+auth.onAuthStateChanged((user)=>{
+  // Sirf tab auto-check karo jab page load pe pehle se login ho, warna double check hoga
+  if(user && !sessionStorage.getItem("checked")){
+    sessionStorage.setItem("checked","1");
+    // Agar redirect se aaya hai to getRedirectResult handle karega, warna yahan se
+    if(!window.location.search.includes("apiKey")) checkAdmin(user);
+  }
+});
+
+document.getElementById("emailLoginBtn").addEventListener("click", async ()=>{
+  const email = document.getElementById("email").value.trim();
+  const pass = document.getElementById("password").value;
+  if(!email || !pass){ showMsg("Email aur Password dono likho"); return; }
+  showMsg("Login ho raha hai...");
   try{
-    const provider = new firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({prompt:'select_account'});
-    await auth.signInWithRedirect(provider);
-  }catch(e){
-    showErr(e.message || 'Login Failed');
-  }
-}
+    const cred = await auth.signInWithEmailAndPassword(email, pass);
+    sessionStorage.setItem("checked","1");
+    checkAdmin(cred.user);
+  }catch(e){ showMsg("Email Login Error: " + e.message); }
+});
 
-auth.getRedirectResult().then(async (result)=>{
-  if(result && result.user){
-    document.getElementById('loading').style.display='block';
-    document.getElementById('loading').innerText='Checking Admin...';
-    try{ await checkAdminAndGo(result.user); }
-    catch(e){ showErr(e.message); }
-  }
-}).catch((e)=>{ showErr(e.message); });
-
-let alreadyChecked = false;
-auth.onAuthStateChanged(async (user)=>{
-  if(user && !alreadyChecked){
-    alreadyChecked = true;
-    document.getElementById('loading').style.display='block';
-    document.getElementById('loading').innerText='Checking Admin...';
-    try{ await checkAdminAndGo(user); }
-    catch(e){ showErr(e.message); alreadyChecked = false; }
-  }
+document.getElementById("googleBtn").addEventListener("click", async ()=>{
+  showMsg("Google khul raha hai...");
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try{ await auth.signInWithRedirect(provider); }catch(e){ showMsg("Google Error: " + e.message); }
 });
 </script>
 </body>

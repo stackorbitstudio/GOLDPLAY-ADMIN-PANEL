@@ -1,151 +1,127 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wallet - GoldPlay Admin</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Wallet Management</title>
 <link rel="stylesheet" href="style.css">
 <style>
-.search-input{width:100%;padding:12px;border-radius:10px;border:1px solid #E2E8F0;margin-top:10px;font-size:14px;outline:none}
-.w-card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);color:#111}
-.btn-small{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:800;font-size:12px;margin-left:5px}
-.btn-add{background:#DCFCE7;color:#166534}
-.btn-remove{background:#FEE2E2;color:#991B1B}
-.btn-view{background:#DBEAFE;color:#1E40AF}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px;overflow-y:auto}
-.modal.show{display:flex}
-.modal-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:380px;color:#111;max-height:90vh;overflow-y:auto}
-.modal-box input{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin:8px 0;box-sizing:border-box}
-.history-item{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-top:8px;font-size:12px}
+*{box-sizing:border-box}
+body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.logo{font-size:26px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-home{background:#FF8C00;color:#fff;border:none;padding:9px 18px;border-radius:20px;font-weight:900;font-size:13px;cursor:pointer;text-decoration:none}
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
+.page-title{text-align:center;margin:16px 0 4px;font-size:26px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:13px;margin:0 0 16px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:#FFFFFF;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.stat .num{font-size:22px;font-weight:900}.stat .txt{font-size:12px;font-weight:800;color:#334155}
+.c-blue{color:#2563EB}.c-green{color:#16A34A}.c-orange{color:#EA580C}
+.search-box{background:#FFFFFF;border-radius:12px;padding:12px;display:flex;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:14px}
+.search-box input{flex:1;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:14px}
+.btn-orange{background:#FF8C00;color:#fff;border:none;padding:11px 16px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
+.btn-green{background:#16A34A;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-red{background:#DC2626;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-grey{background:#64748B;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.card{background:#FFFFFF;border-radius:12px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.card h3{margin:0 0 10px;font-size:15px}
+.user-card{border-top:1px solid #F1F5F9;padding:12px 0}
+.user-card:first-of-type{border-top:none}
+.user-top{display:flex;justify-content:space-between;gap:8px}
+.user-top b{font-size:14px}.user-top small{font-size:11px;color:#64748B;display:block;margin-top:2px}
+.coins{font-size:13px;font-weight:900;color:#D97706;text-align:right;line-height:1.4}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><button class="btn-dark" onclick="logout()">Logout</button></div>
-<div class="page">
-<a class="back" href="dashboard.html">Back to Dashboard</a>
-<h2>Wallet Management</h2>
-<p style="color:#94A3B8;font-size:13px">Monitor user wallets and stored coin balances. Live from Website.</p>
-<div class="statgrid">
-<div class="stat"><small>Total Wallets</small><b id="totalWallets">0</b></div>
-<div class="stat"><small>Combined Coin Balance</small><b class="green" id="combinedCoins">0</b></div>
-<div class="stat"><small>Combined PKR Value</small><b class="green" id="combinedPKR">Rs 0</b></div>
-</div><br>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">🏠 Home</a></div>
+<div class="wrap">
+<div class="page-title">Wallet Management</div>
+<p class="page-sub">Coins & Balance Control - GoldPlay Business Control Panel</p>
+
+<div class="stats">
+<div class="stat"><div class="num c-blue" id="totalUsers">0</div><div class="txt">Total Users</div></div>
+<div class="stat"><div class="num c-green" id="totalCoins">0</div><div class="txt">Total Coins</div></div>
+<div class="stat"><div class="num c-orange" id="totalBalance">0</div><div class="txt">Total Balance</div></div>
+</div>
+
+<div class="search-box"><input id="searchInput" placeholder="Search by Name / Email..." oninput="filterUsers()"><button class="btn-orange" onclick="loadWallets()">Search</button></div>
+
 <div class="card">
-<b>All User Wallets</b>
-<input id="searchInput" class="search-input" placeholder="Search wallet, name, email, UID, balance..." oninput="renderWallets()">
-<div id="walletsList" style="margin-top:12px;color:#94A3B8;font-size:13px">Loading wallets...</div>
+<h3>All Wallets (<span id="walletCount">0</span>)</h3>
+<div id="walletList"><p style="text-align:center;color:#64748B;font-size:13px">Loading wallets...</p></div>
 </div>
 </div>
-
-<!-- Adjust Coins Modal -->
-<div class="modal" id="coinModal"><div class="modal-box">
-<h3 style="margin:0">Adjust Wallet</h3>
-<p id="coinModalUser" style="color:#666;font-size:13px"></p>
-<input type="number" id="coinAmount" placeholder="Enter coins e.g. 100 or -100">
-<input id="coinReason" placeholder="Reason for change (for history)">
-<button class="btn-small" style="width:100%;padding:12px;background:#16A34A;color:#fff" onclick="saveCoins()">Save</button>
-<button class="btn-small" style="width:100%;padding:12px;margin:8px 0 0;background:#eee" onclick="closeCoinModal()">Cancel</button>
-</div></div>
-
-<!-- Wallet History Modal -->
-<div class="modal" id="historyModal"><div class="modal-box">
-<div class="flex"><h3 style="margin:0">Wallet History</h3><button class="btn-small" onclick="closeHistory()">Close</button></div>
-<p style="color:#666;font-size:12px">Old records are never deleted. Only Admin can see this.</p>
-<div id="historyList">Loading...</div>
-</div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 <script>
-const ALLOWED_ADMIN_EMAIL = "zaheerbinzia@gmail.com";
-async function logout(){ try{ await auth.signOut(); }catch(e){} window.location.href='index.html'; }
+let allUsers = [];
+auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadWallets(); });
 
-let allWallets = [];
-let selectedUserId = null, selectedCoins = 0;
-function fmtDate(ts){ return ts && ts.toDate ? ts.toDate().toLocaleString() : 'Unknown'; }
-
-async function saveHistory(uid, oldData, type, reason, newData){
-  try{
-    await db.collection('users').doc(uid).collection('history').add({
-      type: type,
-      reason: reason || 'Admin Update',
-      oldData: oldData,
-      newData: newData || {},
-      changedBy: auth.currentUser ? auth.currentUser.email : ALLOWED_ADMIN_EMAIL,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-  }catch(e){ console.error('History Save Failed', e); }
+async function loadWallets(){
+  const snap = await db.collection("users").get();
+  allUsers = []; let totalCoins=0, totalBal=0;
+  snap.forEach(doc=>{ const d={id:doc.id, ...doc.data()}; allUsers.push(d); totalCoins += (d.coins||0); totalBal += (d.balance||0); });
+  document.getElementById("totalUsers").innerText = allUsers.length;
+  document.getElementById("totalCoins").innerText = totalCoins;
+  document.getElementById("totalBalance").innerText = totalBal.toFixed(2);
+  renderWallets(allUsers);
 }
-
-function renderWallets(){
-  const q=(document.getElementById('searchInput').value||'').toLowerCase();
-  let filtered=allWallets.filter(w=>{ if(!q) return true; return (w.data.name||'').toLowerCase().includes(q)||(w.data.email||'').toLowerCase().includes(q)||w.id.toLowerCase().includes(q)||String(w.data.coins||0).includes(q); });
-  if(filtered.length===0){ document.getElementById('walletsList').innerHTML='<p>No wallets found.</p>'; return; }
-  let html='';
-  filtered.forEach(w=>{
-    const d=w.data; const coins=d.coins||0; const pkr=Math.floor(coins*0.1);
-    html+=`<div class="w-card">
-    <div class="flex"><small>WALLET OWNER<br><b>${d.name||'User'}</b><br><span style="color:#94A3B8">${d.email||''}<br>UID: ${w.id}</span></small><div><button class="btn-small btn-add" onclick="openCoinModal('${w.id}','${(d.name||'').replace(/'/g,'')}',${coins})">+ / - Coins</button></div></div>
-    <div style="background:#052E16;padding:12px;border-radius:10px;margin-top:10px;display:flex;justify-content:space-between"><span><small>Coin Balance</small><b class="green" style="display:block;font-size:20px">${coins} Coins</b></span><span style="text-align:right"><small>PKR Value</small><b class="green" style="display:block;font-size:20px">Rs ${pkr}</b></span></div>
-    <div style="margin-top:10px"><button class="btn-small btn-view" onclick="openHistory('${w.id}')">View Wallet History</button></div>
-    </div>`;
+function renderWallets(arr){
+  document.getElementById("walletCount").innerText = arr.length;
+  const list = document.getElementById("walletList");
+  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>Koi wallet nahi</p>"; return; }
+  let html="";
+  arr.forEach(u=>{
+    const blocked = u.isBlocked===true;
+    html += `<div class="user-card">
+    <div class="user-top"><div><b>${u.name||"User"}</b><small>${u.email||""} ${blocked?'• ⛔ BLOCKED':''}</small></div>
+    <div class="coins">🪙 ${u.coins||0} Coins<br>💰 ${u.balance||0} Balance</div></div>
+    <div class="actions">
+      <button class="btn-green" onclick="addCoins('${u.id}', ${u.coins||0})">+ Add Coins</button>
+      <button class="btn-red" onclick="removeCoins('${u.id}', ${u.coins||0})">- Remove Coins</button>
+      <button class="btn-orange" onclick="setBalance('${u.id}', ${u.balance||0})">Set Balance</button>
+      <button class="btn-grey" onclick="viewHistory('${u.id}')">History</button>
+    </div></div>`;
   });
-  document.getElementById('walletsList').innerHTML=html;
+  list.innerHTML = html;
 }
-
-function openCoinModal(uid,name,coins){ selectedUserId=uid; selectedCoins=coins; document.getElementById('coinModalUser').innerText=name+' - Current: '+coins+' Coins'; document.getElementById('coinAmount').value=''; document.getElementById('coinReason').value=''; document.getElementById('coinModal').classList.add('show'); }
-function closeCoinModal(){ document.getElementById('coinModal').classList.remove('show'); }
-
-async function saveCoins(){
-  const amt=parseInt(document.getElementById('coinAmount').value);
-  if(isNaN(amt)){ alert('Enter valid coins'); return; }
-  const newTotal=selectedCoins+amt;
-  if(newTotal<0){ alert('Coins cannot go below 0'); return; }
-  const found=allWallets.find(w=>w.id===selectedUserId);
-  const oldData=found?found.data:{coins:selectedCoins};
-  const reason=document.getElementById('coinReason').value.trim()||'Wallet Adjusted By Admin';
-  try{
-    await saveHistory(selectedUserId, oldData, 'WALLET_UPDATE', reason, {coins:newTotal});
-    await db.collection('users').doc(selectedUserId).update({ coins:newTotal, balance:newTotal, totalCoins:newTotal, wallet:newTotal, updatedAt:firebase.firestore.FieldValue.serverTimestamp() });
-    alert('Wallet Updated to '+newTotal+' Coins');
-    closeCoinModal();
-  }catch(e){ alert(e.message); }
+function filterUsers(){
+  const q = document.getElementById("searchInput").value.toLowerCase().trim();
+  if(!q){ renderWallets(allUsers); return; }
+  renderWallets(allUsers.filter(u => (u.name||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q)));
 }
-
-async function openHistory(uid){
-  document.getElementById('historyModal').classList.add('show');
-  document.getElementById('historyList').innerHTML='Loading...';
-  try{
-    const snap=await db.collection('users').doc(uid).collection('history').orderBy('createdAt','desc').limit(50).get();
-    if(snap.empty){ document.getElementById('historyList').innerHTML='<p>No history yet.</p>'; return; }
-    let html='';
-    snap.forEach(doc=>{
-      const h=doc.data();
-      html+=`<div class="history-item"><b>${h.type||'Update'} - ${fmtDate(h.createdAt)}</b><br>Reason: ${h.reason||'-'}<br>By: ${h.changedBy||'-'}<br><small>Old Coins: ${h.oldData?h.oldData.coins:''} | New Coins: ${h.newData?h.newData.coins:''}</small></div>`;
-    });
-    document.getElementById('historyList').innerHTML=html;
-  }catch(e){ document.getElementById('historyList').innerText='Failed: '+e.message; }
+async function addCoins(id, oldCoins){
+  const v = prompt("Kitne Coins ADD karne hain?", "10"); if(v===null) return;
+  const n = parseInt(v); if(isNaN(n) || n<=0){ alert("Sahi number likho"); return; }
+  await db.collection("users").doc(id).update({coins: firebase.firestore.FieldValue.increment(n)});
+  await db.collection("walletHistory").add({userId:id, type:"admin_add", coins:n, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+  loadWallets();
 }
-function closeHistory(){ document.getElementById('historyModal').classList.remove('show'); }
-
-auth.onAuthStateChanged(async (user)=>{
-  if(!user){ window.location.href='index.html'; return; }
-  if(user.email.toLowerCase()!==ALLOWED_ADMIN_EMAIL.toLowerCase()){ await auth.signOut(); window.location.href='index.html'; return; }
-  try{
-    const doc=await db.collection('users').doc(user.uid).get();
-    const data=doc.exists?doc.data():{};
-    if(!(data.role==='admin'||data.isAdmin===true)){ await auth.signOut(); window.location.href='index.html'; return; }
-  }catch(e){ window.location.href='index.html'; return; }
-  db.collection('users').onSnapshot((snap)=>{
-    allWallets=[]; let totalCoins=0;
-    snap.forEach(doc=>{ allWallets.push({id:doc.id,data:doc.data()}); totalCoins+=(doc.data().coins||0); });
-    document.getElementById('totalWallets').innerText=snap.size;
-    document.getElementById('combinedCoins').innerText=totalCoins;
-    document.getElementById('combinedPKR').innerText='Rs '+Math.floor(totalCoins*0.1);
-    renderWallets();
-  });
-});
+async function removeCoins(id, oldCoins){
+  const v = prompt("Kitne Coins REMOVE karne hain?", "10"); if(v===null) return;
+  const n = parseInt(v); if(isNaN(n) || n<=0){ alert("Sahi number likho"); return; }
+  await db.collection("users").doc(id).update({coins: firebase.firestore.FieldValue.increment(-n)});
+  await db.collection("walletHistory").add({userId:id, type:"admin_remove", coins:-n, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+  loadWallets();
+}
+async function setBalance(id, oldBal){
+  const v = prompt("Naya Balance likho:", oldBal); if(v===null) return;
+  const n = parseFloat(v); if(isNaN(n)){ alert("Sahi number likho"); return; }
+  await db.collection("users").doc(id).update({balance: n});
+  loadWallets();
+}
+async function viewHistory(id){
+  const snap = await db.collection("walletHistory").where("userId","==",id).orderBy("createdAt","desc").limit(10).get();
+  if(snap.empty){ alert("Is User ki koi History nahi hai"); return; }
+  let txt="Wallet History:\n";
+  snap.forEach(doc=>{ const d=doc.data(); txt += `${d.type} : ${d.coins} Coins\n`; });
+  alert(txt);
+}
 </script>
 </body>
-  </html>
+</html>

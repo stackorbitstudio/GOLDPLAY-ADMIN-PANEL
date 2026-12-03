@@ -4,86 +4,83 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GoldPlay - User Management</title>
-<link rel="stylesheet" href="style.css">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
-.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;box-shadow:0 4px 20px rgba(0,0,0,.15)}
-.logo{font-size:26px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
-.btn-home{background:#FF8C00;color:#fff;border:none;padding:9px 18px;border-radius:20px;font-weight:900;font-size:13px;cursor:pointer;text-decoration:none}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:22px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-home{background:#FF8C00;color:#fff;border:none;padding:7px 14px;border-radius:20px;font-weight:900;font-size:12px;cursor:pointer;text-decoration:none}
 .wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
-.page-title{text-align:center;margin:16px 0 4px;font-size:26px;font-weight:900;color:#EF4444}
-.page-sub{text-align:center;color:#334155;font-size:13px;margin:0 0 16px}
-.search-box{background:#FFFFFF;border-radius:12px;padding:12px;display:flex;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:14px}
-.search-box input{flex:1;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:14px}
+.page-title{text-align:center;margin:14px 0 2px;font-size:22px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:12px;margin:0 0 14px}
+.search-box{background:#FFFFFF;border-radius:10px;padding:12px;display:flex;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
+.search-box input{flex:1;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;background:#000;color:#fff}
+.search-box input::placeholder{color:#94A3B8}
 .btn-orange{background:#FF8C00;color:#fff;border:none;padding:11px 16px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
 .btn-green{background:#16A34A;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
 .btn-red{background:#DC2626;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
 .btn-grey{background:#64748B;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
-.card{background:#FFFFFF;border-radius:12px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:14px}
-.card h3{margin:0 0 10px;font-size:15px}
+.card{background:#FFFFFF;border-radius:10px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:13px}
+label{font-size:12px;font-weight:800;display:block;margin:10px 0 4px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;font-family:Arial}
+input,textarea{background:#000;color:#fff}
+input::placeholder,textarea::placeholder{color:#94A3B8}
+select{background:#000;color:#fff}
+textarea{resize:vertical;min-height:70px}
 .user-card{border-top:1px solid #F1F5F9;padding:12px 0}
 .user-card:first-of-type{border-top:none}
 .user-top{display:flex;justify-content:space-between;gap:8px}
-.user-top b{font-size:14px}.user-top small{font-size:11px;color:#64748B;display:block;margin-top:2px}
-.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900}
-.badge-active{background:#DCFCE7;color:#166534}.badge-blocked{background:#FEE2E2;color:#991B1B}
-.badge-admin{background:#FFEDD5;color:#9A3412}
-.coins{font-size:14px;font-weight:900;color:#D97706;white-space:nowrap;text-align:right}
+.user-top b{font-size:13px}.user-top small{font-size:11px;color:#64748B;display:block;margin-top:2px}
+.coins{font-size:13px;font-weight:900;color:#D97706;text-align:right;white-space:nowrap;line-height:1.3}
+.coins small{color:#64748B;font-weight:700}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900;margin-right:4px}
+.badge-active{background:#DCFCE7;color:#166534}.badge-admin{background:#DBEAFE;color:#1E40AF}.badge-blocked{background:#FEE2E2;color:#991B1B}
+.info{font-size:11px;color:#475569;margin-top:6px;line-height:1.5}
 .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.info{font-size:12px;color:#475569;margin-top:6px;line-height:1.5}
-/* Profile Modal */
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;padding:16px;overflow-y:auto}
-.modal-box{background:#FFFFFF;max-width:520px;margin:20px auto;border-radius:14px;padding:16px}
+.modal-box{background:#fff;max-width:480px;margin:20px auto;border-radius:14px;padding:16px}
 .modal-box h3{margin:0 0 10px}
-.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.profile-item{background:#F8FAFC;border-radius:10px;padding:8px}
-.profile-item small{font-size:11px;color:#64748B;display:block}
-.profile-item b{font-size:13px;word-break:break-all}
-.full{grid-column:1/3}
-input,textarea,select{width:100%;padding:10px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;margin-bottom:8px}
-textarea{min-height:80px}
-.row{display:flex;gap:8px}
+.detail-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:13px}
+.detail-row b{color:#0F172A}.detail-row span{color:#475569;text-align:right;word-break:break-all}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">🏠 Home</a></div>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">Home</a></div>
 <div class="wrap">
 <div class="page-title">User Management</div>
 <p class="page-sub">Complete Profile, Status & Email Control</p>
 
 <div class="search-box"><input id="searchInput" placeholder="Search by Name / Email / IP..." oninput="filterUsers()"><button class="btn-orange" onclick="loadUsers()">Search</button></div>
 
-<!-- EMAIL SPECIAL BOX -->
 <div class="card">
-<h3>📧 Email Control - Sender & Template</h3>
-<label style="font-size:12px;font-weight:800">Sender Gmail (Is Gmail se Email jayega)</label>
-<input id="senderEmail" value="stackorbit.studio@gmail.com" placeholder="Sender Gmail">
-<label style="font-size:12px;font-weight:800">Email Template - Title</label>
-<input id="templateTitle" placeholder="Template ka naam - jaise Welcome Offer">
-<label style="font-size:12px;font-weight:800">Email Template - Message</label>
-<textarea id="templateBody" placeholder="Hello {name}, Aapko GoldPlay ki taraf se 50 Coins ka Bonus mila hai... {name} likhne se User ka naam khud aa jayega"></textarea>
-<div class="row">
-<button class="btn-orange" onclick="addTemplate()">+ Add Template</button>
+<h3>Email Template & Sender</h3>
+<label>Sender Gmail</label>
+<input id="senderEmail" value="stackorbit.studio@gmail.com">
+<label>Template Name</label>
+<input id="templateName" placeholder="Example: Welcome Offer">
+<label>Template Message - Use {name} for User Name</label>
+<textarea id="templateMsg">Hello {name}, You have received 50 Coins Bonus from GoldPlay...</textarea>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+<button class="btn-orange" style="width:auto;padding:8px 12px" onclick="addTemplate()">+ Add Template</button>
 <button class="btn-green" onclick="updateTemplate()">Update Template</button>
-<button class="btn-grey" onclick="updateSenderEmail()">Update Sender Gmail</button>
+<button class="btn-grey" onclick="updateSender()">Update Sender Gmail</button>
 </div>
-<label style="font-size:12px;font-weight:800;margin-top:10px;display:block">Saved Templates</label>
-<select id="templateSelect" onchange="loadTemplateToBox()"><option value="">-- Template Chunno --</option></select>
-<p style="font-size:11px;color:#64748B">Note: Email bhejne ke liye Firebase me Trigger Email Extension ya EmailJS lagana hoga. Yahan se Template save hoga aur Send dabane pe Email Queue me jayega.</p>
+<label>Select Template</label>
+<select id="templateSelect"><option value="">-- Select Template --</option></select>
+<p style="font-size:11px;color:#64748B;line-height:1.5;margin:8px 0 0">Note: To send real Email, Firebase Trigger Email Extension or EmailJS will be required. Templates will be saved here. On Send, Email will be added to Queue.</p>
 </div>
 
 <div class="card">
 <h3>All Users (<span id="userCount">0</span>)</h3>
-<div id="usersList"><p style="text-align:center;color:#64748B;font-size:13px">Loading users...</p></div>
+<div id="userList"><p style="text-align:center;color:#64748B;font-size:12px">Loading users...</p></div>
 </div>
 </div>
 
-<!-- PROFILE MODAL -->
 <div id="profileModal" class="modal"><div class="modal-box">
-<h3>👤 Complete Profile</h3>
+<h3>Full Profile</h3>
 <div id="profileContent"></div>
-<button class="btn-grey" style="width:100%;margin-top:10px" onclick="closeProfile()">Close</button>
+<button class="btn-grey" style="width:100%;margin-top:10px;padding:10px" onclick="closeProfile()">Close</button>
 </div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -92,87 +89,32 @@ textarea{min-height:80px}
 <script src="app.js"></script>
 <script>
 let allUsers = [];
-let templates = [];
-let currentProfileId = null;
-
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadUsers(); loadTemplates(); loadSender(); });
-
-async function loadSender(){
-  try{ const d = await db.collection("settings").doc("email").get(); if(d.exists && d.data().senderEmail){ document.getElementById("senderEmail").value = d.data().senderEmail; } }catch(e){}
-}
-async function updateSenderEmail(){
-  const email = document.getElementById("senderEmail").value.trim();
-  if(!email){ alert("Sender Gmail likho"); return; }
-  await db.collection("settings").doc("email").set({senderEmail: email}, {merge:true});
-  alert("Sender Gmail Update ho gayi: " + email);
-}
-async function loadTemplates(){
-  try{
-    const snap = await db.collection("emailTemplates").get();
-    templates = []; let opt = '<option value="">-- Template Chunno --</option>';
-    snap.forEach(doc=>{ const t = {id:doc.id, ...doc.data()}; templates.push(t); opt += `<option value="${t.id}">${t.title}</option>`; });
-    document.getElementById("templateSelect").innerHTML = opt;
-  }catch(e){}
-}
-function loadTemplateToBox(){
-  const id = document.getElementById("templateSelect").value;
-  const t = templates.find(x=>x.id===id); if(!t) return;
-  document.getElementById("templateTitle").value = t.title || "";
-  document.getElementById("templateBody").value = t.body || "";
-}
-async function addTemplate(){
-  const title = document.getElementById("templateTitle").value.trim();
-  const body = document.getElementById("templateBody").value.trim();
-  if(!title || !body){ alert("Title aur Message dono likho"); return; }
-  await db.collection("emailTemplates").add({title, body, senderEmail: document.getElementById("senderEmail").value.trim(), createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-  alert("Template Add ho gaya"); document.getElementById("templateTitle").value=""; document.getElementById("templateBody").value=""; loadTemplates();
-}
-async function updateTemplate(){
-  const id = document.getElementById("templateSelect").value;
-  if(!id){ alert("Pehle Saved Template chunno"); return; }
-  const title = document.getElementById("templateTitle").value.trim();
-  const body = document.getElementById("templateBody").value.trim();
-  await db.collection("emailTemplates").doc(id).update({title, body, senderEmail: document.getElementById("senderEmail").value.trim()});
-  alert("Template Update ho gaya"); loadTemplates();
-}
-async function sendEmailToUser(userId){
-  const id = document.getElementById("templateSelect").value;
-  const u = allUsers.find(x=>x.id===userId);
-  if(!id){ alert("Pehle Template chunno"); return; }
-  const t = templates.find(x=>x.id===id);
-  const sender = document.getElementById("senderEmail").value.trim();
-  const msg = (t.body || "").replaceAll("{name}", u.name || "User");
-  // Firebase Trigger Email ke liye 'mail' collection me daal rahe hain - Extension isko bhejegi
-  await db.collection("mail").add({to: u.email, from: sender, message: {subject: t.title, text: msg, html: msg.replaceAll("\n","<br>")}, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-  alert("Email Queue me chali gayi: " + u.email + " (Sender: " + sender + ")");
-}
+auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadUsers(); loadTemplates(); });
 
 async function loadUsers(){
-  try{
-    const snap = await db.collection("users").get();
-    allUsers = []; snap.forEach(doc=>{ allUsers.push({id:doc.id, ...doc.data()}); });
-    renderUsers(allUsers);
-  }catch(e){ console.log(e); }
+  const snap = await db.collection("users").get();
+  allUsers = []; snap.forEach(doc=>{ allUsers.push({id:doc.id, ...doc.data()}); });
+  renderUsers(allUsers);
 }
 function renderUsers(arr){
   document.getElementById("userCount").innerText = arr.length;
-  const list = document.getElementById("usersList");
-  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>Koi user nahi</p>"; return; }
+  const list = document.getElementById("userList");
+  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>No Users Found</p>"; return; }
   let html="";
   arr.forEach(u=>{
     const blocked = u.isBlocked === true;
-    const status = blocked ? "BLOCKED" : "ACTIVE";
+    const ip = u.ipAddress || u.ip || "Not Saved Yet";
+    const device = u.deviceName || u.device || "Not Saved Yet";
     html += `<div class="user-card">
-    <div class="user-top"><div><b>${u.name||"User"}</b><small>${u.email||""} • Code: ${u.referralCode||u.myReferralCode||"-"}</small>
-    <span class="badge ${blocked?"badge-blocked":"badge-active"}">${status}</span> ${u.isAdmin?'<span class="badge badge-admin">ADMIN</span>':''}</div>
-    <div class="coins">${u.coins||0} Coins<br><small style="color:#64748B">${u.balance||0} Balance</small></div></div>
-    <div class="info">📍 IP: ${u.ipAddress||"Not Saved Yet"} | 📱 Device: ${u.device||u.deviceInfo||"Not Saved Yet"} | Referrals: ${u.referralCount||0} | Referred By: ${u.referredBy||"-"}</div>
+    <div class="user-top"><div><b>${u.email||"-"}</b><small>${u.name||"No Name"} - Code: ${u.referralCode||u.myReferralCode||"-"}</small><span class="badge ${blocked?'badge-blocked':'badge-active'}">${blocked?'BLOCKED':'ACTIVE'}</span>${u.isAdmin===true?'<span class="badge badge-admin">ADMIN</span>':''}</div>
+    <div class="coins">${u.coins||0} Coins<br><small>${u.balance||0} Balance</small></div></div>
+    <div class="info">IP: ${ip} | Device: ${device} | Referrals: ${u.referralCount||0} | Referred By: ${u.referredBy||"-"}</div>
     <div class="actions">
-      <button class="btn-orange" onclick="openProfile('${u.id}')">View Full Profile</button>
-      <button class="${blocked?"btn-green":"btn-red"}" onclick="toggleBlock('${u.id}', ${!blocked})">${blocked?"Unblock":"Block"}</button>
-      <button class="btn-orange" onclick="sendEmailToUser('${u.id}')">Send Email</button>
-      <button class="btn-grey" onclick="editCoins('${u.id}', ${u.coins||0})">Edit Coins</button>
-      <button class="btn-red" onclick="deleteUser('${u.id}')">Delete</button>
+    <button class="btn-orange" onclick="viewProfile('${u.id}')">View Full Profile</button>
+    <button class="${blocked?'btn-green':'btn-red'}" onclick="toggleBlock('${u.id}', ${blocked})">${blocked?'Unblock':'Block'}</button>
+    <button class="btn-orange" onclick="sendEmailTo('${u.email||""}','${u.name||"User"}')">Send Email</button>
+    <button class="btn-grey" onclick="editCoins('${u.id}', ${u.coins||0})">Edit Coins</button>
+    <button class="btn-red" onclick="deleteUser('${u.id}')">Delete</button>
     </div></div>`;
   });
   list.innerHTML = html;
@@ -180,46 +122,75 @@ function renderUsers(arr){
 function filterUsers(){
   const q = document.getElementById("searchInput").value.toLowerCase().trim();
   if(!q){ renderUsers(allUsers); return; }
-  renderUsers(allUsers.filter(u => (u.name||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q) || (u.ipAddress||"").toLowerCase().includes(q)));
+  renderUsers(allUsers.filter(u => (u.name||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q) || (u.ipAddress||u.ip||"").toLowerCase().includes(q)));
 }
-function openProfile(id){
-  const u = allUsers.find(x=>x.id===id); if(!u) return; currentProfileId=id;
-  const blocked = u.isBlocked===true;
-  let tasks = "-"; try{ tasks = Array.isArray(u.tasksDone) ? u.tasksDone.length + " Tasks Done" : (u.tasksDone||"-"); }catch(e){}
-  let created = "-"; try{ if(u.createdAt && u.createdAt.toDate) created = u.createdAt.toDate().toLocaleString(); }catch(e){}
+function val(v){ return (v===undefined || v===null || v==="") ? "Not Provided" : v; }
+function viewProfile(id){
+  const u = allUsers.find(x=>x.id===id); if(!u) return;
+  const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate().toLocaleString() : "Not Provided";
   document.getElementById("profileContent").innerHTML = `
-  <div class="profile-grid">
-    <div class="profile-item"><small>Full Name</small><b>${u.name||"-"}</b></div>
-    <div class="profile-item"><small>Status</small><b style="color:${blocked?"#DC2626":"#16A34A"}">${blocked?"BLOCKED":"ACTIVE"}</b></div>
-    <div class="profile-item full"><small>Email</small><b>${u.email||"-"}</b></div>
-    <div class="profile-item"><small>Coins</small><b>${u.coins||0}</b></div>
-    <div class="profile-item"><small>Balance</small><b>${u.balance||0}</b></div>
-    <div class="profile-item"><small>My Referral Code</small><b>${u.referralCode||u.myReferralCode||"-"}</b></div>
-    <div class="profile-item"><small>Referred By</small><b>${u.referredBy||"-"}</b></div>
-    <div class="profile-item"><small>Referral Count</small><b>${u.referralCount||0}</b></div>
-    <div class="profile-item"><small>Tasks</small><b>${tasks}</b></div>
-    <div class="profile-item full"><small>IP Address</small><b>${u.ipAddress||"Abhi Save Nahi - Agle Login se Save hoga"}</b></div>
-    <div class="profile-item full"><small>Device / Browser</small><b>${u.device||u.deviceInfo||u.userAgent||"Abhi Save Nahi - Agle Login se Save hoga"}</b></div>
-    <div class="profile-item"><small>Last Login</small><b>${u.lastLogin ? (u.lastLogin.toDate ? u.lastLogin.toDate().toLocaleString() : u.lastLogin) : "Not Saved"}</b></div>
-    <div class="profile-item"><small>Joined</small><b>${created}</b></div>
-    <div class="profile-item full"><small>User ID (UID)</small><b>${u.id}</b></div>
-  </div>
-  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn-orange" style="flex:1" onclick="sendEmailToUser('${u.id}')">Send Email</button><button class="${blocked?"btn-green":"btn-red"}" style="flex:1" onclick="toggleBlock('${u.id}', ${!blocked}); closeProfile();">${blocked?"Unblock User":"Block User"}</button></div>
-  <p style="font-size:11px;color:#64748B;margin-top:8px">Block karne se sirf ye User Block hoga. Uske Referrals ko kuch nahi hoga, wo Active rahenge.</p>`;
+  <div class="detail-row"><b>User ID</b><span>${u.id}</span></div>
+  <div class="detail-row"><b>Full Name</b><span>${val(u.name)}</span></div>
+  <div class="detail-row"><b>Email</b><span>${val(u.email)}</span></div>
+  <div class="detail-row"><b>Phone</b><span>${val(u.phone)}</span></div>
+  <div class="detail-row"><b>Coins</b><span>${u.coins||0}</span></div>
+  <div class="detail-row"><b>Balance</b><span>${u.balance||0}</span></div>
+  <div class="detail-row"><b>Status</b><span>${u.isBlocked===true?"BLOCKED":"ACTIVE"}</span></div>
+  <div class="detail-row"><b>Admin</b><span>${u.isAdmin===true?"YES":"NO"}</span></div>
+  <div class="detail-row"><b>Email Verified</b><span>${u.emailVerified===true?"YES":"NO"}</span></div>
+  <div class="detail-row"><b>My Referral Code</b><span>${val(u.referralCode||u.myReferralCode)}</span></div>
+  <div class="detail-row"><b>Referred By</b><span>${val(u.referredBy)}</span></div>
+  <div class="detail-row"><b>Referral Count</b><span>${u.referralCount||0}</span></div>
+  <div class="detail-row"><b>IP Address</b><span>${val(u.ipAddress||u.ip)} - Will be saved from Website Signup</span></div>
+  <div class="detail-row"><b>Device</b><span>${val(u.deviceName||u.device)} - Will be saved from Website Signup</span></div>
+  <div class="detail-row"><b>Payment Method</b><span>${val(u.paymentMethod)}</span></div>
+  <div class="detail-row"><b>Payment Account</b><span>${val(u.paymentAccount||u.accountNumber)}</span></div>
+  <div class="detail-row"><b>Created At</b><span>${created}</span></div>`;
   document.getElementById("profileModal").style.display="block";
 }
 function closeProfile(){ document.getElementById("profileModal").style.display="none"; }
-async function toggleBlock(id, val){
-  if(!confirm(val ? "Is User ko Block karna hai? Sirf ye Block hoga, iske Referrals Active rahenge." : "Is User ko Unblock karna hai?")) return;
-  await db.collection("users").doc(id).update({isBlocked: val, blockedAt: val ? firebase.firestore.FieldValue.serverTimestamp() : null});
+async function toggleBlock(id, isBlocked){
+  if(!confirm(isBlocked ? "Unblock this user?" : "Block this user?")) return;
+  await db.collection("users").doc(id).update({isBlocked: !isBlocked});
   loadUsers();
 }
 async function editCoins(id, oldCoins){
-  const v = prompt("Naye Coins likho:", oldCoins); if(v===null) return;
-  const n = parseInt(v); if(isNaN(n)){ alert("Sahi number likho"); return; }
-  await db.collection("users").doc(id).update({coins: n}); loadUsers();
+  const v = prompt("Enter New Coins:", oldCoins); if(v===null) return;
+  const n = parseInt(v); if(isNaN(n)){ alert("Please Enter Valid Number"); return; }
+  await db.collection("users").doc(id).update({coins: n});
+  loadUsers();
 }
-async function deleteUser(id){ if(!confirm("Delete karna hai?")) return; await db.collection("users").doc(id).delete(); loadUsers(); }
+async function deleteUser(id){
+  if(!confirm("Do you want to delete this user? This cannot be undone.")) return;
+  await db.collection("users").doc(id).delete();
+  loadUsers();
+}
+async function loadTemplates(){
+  const snap = await db.collection("emailTemplates").get().catch(()=>null);
+  const sel = document.getElementById("templateSelect");
+  sel.innerHTML = '<option value="">-- Select Template --</option>';
+  if(snap) snap.forEach(doc=>{ const d=doc.data(); const o=document.createElement("option"); o.value=doc.id; o.text=d.name||"Template"; o.dataset.msg=d.message||""; sel.appendChild(o); });
+  sel.onchange = ()=>{ const o=sel.options[sel.selectedIndex]; if(o && o.dataset.msg){ document.getElementById("templateMsg").value=o.dataset.msg; document.getElementById("templateName").value=o.text; } };
+}
+async function addTemplate(){
+  const name=document.getElementById("templateName").value.trim();
+  const msg=document.getElementById("templateMsg").value.trim();
+  if(!name||!msg){ alert("Please Enter Template Name and Message"); return; }
+  await db.collection("emailTemplates").add({name:name, message:msg, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+  alert("Template Added Successfully!"); loadTemplates();
+}
+async function updateTemplate(){ alert("Select Template from dropdown, edit message and click Add Template to save as new."); }
+async function updateSender(){
+  const email=document.getElementById("senderEmail").value.trim();
+  await db.collection("settings").doc("email").set({senderEmail:email}, {merge:true});
+  alert("Sender Gmail Updated!");
+}
+async function sendEmailTo(email, name){
+  if(!email){ alert("User Email Not Found"); return; }
+  const msg = (document.getElementById("templateMsg").value || "Hello {name}, You have received Bonus from GoldPlay").replaceAll("{name}", name);
+  await db.collection("mailQueue").add({to: email, subject: document.getElementById("templateName").value || "GoldPlay Message", message: msg, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+  alert("Email Added To Queue For: " + email);
+}
 </script>
 </body>
   </html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Referral Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
+.top{background:#FFFFFF;border-bottom:3px solid #FACC15;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:22px;font-weight:900;color:#0F172A}.logo span{color:#D97706}
+.btn-home{background:#FF8C00;color:#fff;border:none;padding:7px 14px;border-radius:20px;font-weight:900;font-size:12px;cursor:pointer;text-decoration:none}
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px 30px}
+.page-title{text-align:center;margin:14px 0 2px;font-size:22px;font-weight:900;color:#EF4444}
+.page-sub{text-align:center;color:#334155;font-size:12px;margin:0 0 14px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:#FFFFFF;border-radius:10px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.stat .num{font-size:20px;font-weight:900}.stat .txt{font-size:11px;font-weight:700;color:#334155}
+.c-blue{color:#2563EB}.c-green{color:#16A34A}.c-orange{color:#EA580C}
+.card{background:#FFFFFF;border-radius:10px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:13px}
+label{font-size:12px;font-weight:800;display:block;margin:10px 0 4px}
+input{width:100%;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;font-family:Arial}
+.btn-orange{background:#FF8C00;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;width:100%;margin-top:12px}
+.btn-green{background:#16A34A;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-red{background:#DC2626;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-grey{background:#64748B;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer}
+.ref-card{border-top:1px solid #F1F5F9;padding:12px 0}
+.ref-card:first-of-type{border-top:none}
+.ref-card b{font-size:13px}.ref-card small{font-size:11px;color:#64748B;display:block;margin-top:2px}
+.info{font-size:11px;color:#475569;margin-top:6px;line-height:1.5}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900}
+.badge-active{background:#DCFCE7;color:#166534}
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">Home</a></div>
+<div class="wrap">
+<div class="page-title">Referral Management</div>
+<p class="page-sub">Normal Referral System - Manage Referral Codes And Rewards</p>
+
+<div class="stats">
+<div class="stat"><div class="num c-blue" id="totalReferrals">0</div><div class="txt">Total Referrals</div></div>
+<div class="stat"><div class="num c-green" id="totalBonusGiven">0</div><div class="txt">Bonus Coins Given</div></div>
+<div class="stat"><div class="num c-orange" id="topReferrerCount">0</div><div class="txt">Top Referrer Count</div></div>
+</div>
+
+<div class="card">
+<h3>Referral Settings</h3>
+<label>Referral Bonus Coins (For Inviter)</label>
+<input id="referralBonus" type="number" placeholder="Example: 50">
+<label>Signup Bonus Coins (For New User)</label>
+<input id="signupBonus" type="number" placeholder="Example: 20">
+<button class="btn-orange" onclick="saveReferralSettings()">Save Referral Settings</button>
+<p style="font-size:11px;color:#64748B;margin:8px 0 0;line-height:1.5">Note: Referral Stepping Task is separate. It is only one Task in Tasks Management. This page is for Normal Referral System only.</p>
+</div>
+
+<div class="card">
+<h3>All Users - Referral Details</h3>
+<div id="refList"><p style="text-align:center;color:#64748B;font-size:12px">Loading referrals...</p></div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+let allUsers = [];
+auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadReferralSettings(); loadReferrals(); });
+
+async function loadReferralSettings(){
+  const doc = await db.collection("settings").doc("app").get().catch(()=>null);
+  if(doc && doc.exists){
+    const d = doc.data();
+    document.getElementById("referralBonus").value = d.referralBonus ?? 50;
+    document.getElementById("signupBonus").value = d.signupBonus ?? 20;
+  } else {
+    document.getElementById("referralBonus").value = 50;
+    document.getElementById("signupBonus").value = 20;
+  }
+}
+async function saveReferralSettings(){
+  const bonus = parseInt(document.getElementById("referralBonus").value) || 50;
+  const signup = parseInt(document.getElementById("signupBonus").value) || 20;
+  await db.collection("settings").doc("app").set({referralBonus: bonus, signupBonus: signup}, {merge:true});
+  alert("Referral Settings Saved Successfully!");
+}
+async function loadReferrals(){
+  const snap = await db.collection("users").get();
+  allUsers = []; snap.forEach(doc=>{ allUsers.push({id:doc.id, ...doc.data()}); });
+  let totalRef=0, top=0;
+  allUsers.forEach(u=>{ const c = u.referralCount || 0; totalRef += c; if(c > top) top = c; });
+  document.getElementById("totalReferrals").innerText = totalRef;
+  document.getElementById("topReferrerCount").innerText = top;
+  const bonus = parseInt(document.getElementById("referralBonus").value) || 50;
+  document.getElementById("totalBonusGiven").innerText = totalRef * bonus;
+  let html="";
+  // Sort by referralCount desc
+  allUsers.sort((a,b)=> (b.referralCount||0) - (a.referralCount||0));
+  allUsers.forEach(u=>{
+    const code = u.referralCode || u.myReferralCode || "-";
+    html += `<div class="ref-card"><b>${u.email||"-"}</b><small>${u.name||"No Name"} - My Code: ${code} - Referred By: ${u.referredBy||"-"}</small><span class="badge badge-active">${u.referralCount||0} Referrals</span><div class="info">Coins: ${u.coins||0} | Balance: ${u.balance||0} | Status: ${u.isBlocked===true?"BLOCKED":"ACTIVE"}</div><div class="actions"><button class="btn-orange" onclick="viewReferred('${u.id}')">View Referred Users</button><button class="btn-green" onclick="giveBonus('${u.id}', ${u.coins||0})">Give Bonus</button><button class="btn-grey" onclick="copyCode('${code}')">Copy Code</button></div><div id="referred-${u.id}" style="display:none;margin-top:8px;font-size:12px"></div></div>`;
+  });
+  document.getElementById("refList").innerHTML = html || "<p style='text-align:center;color:#64748B'>No Users Found</p>";
+}
+async function viewReferred(id){
+  const u = allUsers.find(x=>x.id===id); if(!u) return;
+  const box = document.getElementById("referred-"+id);
+  if(box.style.display==="block"){ box.style.display="none"; return; }
+  const code = u.referralCode || u.myReferralCode;
+  if(!code){ box.innerHTML="No Referral Code Found"; box.style.display="block"; return; }
+  const snap = await db.collection("users").where("referredBy","==",code).get().catch(()=>null);
+  if(!snap || snap.empty){ box.innerHTML="No User Joined With This Code Yet"; box.style.display="block"; return; }
+  let html="<b>Referred Users:</b><br>";
+  snap.forEach(doc=>{ const d=doc.data(); html += "- " + (d.email||"") + " - " + (d.name||"") + "<br>"; });
+  box.innerHTML = html; box.style.display="block";
+}
+async function giveBonus(id, oldCoins){
+  const v = prompt("Enter Bonus Coins To Give:", 50); if(v===null) return;
+  const n = parseInt(v); if(isNaN(n)){ alert("Please Enter Valid Number"); return; }
+  await db.collection("users").doc(id).update({coins: oldCoins + n});
+  alert("Bonus Given Successfully!"); loadReferrals();
+}
+function copyCode(code){
+  if(!code || code==="-"){ alert("No Code Found"); return; }
+  navigator.clipboard.writeText(code).then(()=> alert("Code Copied: " + code));
+}
+</script>
+</body>
+                                                                                  </html>

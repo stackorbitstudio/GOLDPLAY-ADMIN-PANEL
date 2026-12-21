@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -43,60 +44,109 @@ hr{border:none;border-top:1px solid #F1F5F9;margin:14px 0}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
 <script>
 const msgEl = document.getElementById("msg");
 const debugEl = document.getElementById("debug");
-function showMsg(t){ msgEl.innerText = t; }
+const emailLoginBtn = document.getElementById("emailLoginBtn");
+const googleBtn = document.getElementById("googleBtn");
 
-async function checkAdmin(user){
-  showMsg("Checking Admin... " + user.email);
-  try{
-    const doc = await db.collection("users").doc(user.uid).get();
-    if(!doc.exists){
-      showMsg("Firestore me User nahi mila! UID: " + user.uid + " - Tum Google se login kiye ho, Email se login karo.");
-      debugEl.innerText = "Auth UID: " + user.uid + " | Provider: " + user.providerData.map(p=>p.providerId).join(",");
+let verificationInProgress = false;
+
+function showMsg(message) {
+  msgEl.innerText = message;
+}
+
+function showDebug(message) {
+  debugEl.innerText = message;
+}
+
+async function handleAuthenticatedAdmin(user) {
+  if (!user || verificationInProgress) {
+    return;
+  }
+
+  verificationInProgress = true;
+  showMsg("Checking Admin... " + (user.email || ""));
+  showDebug("");
+
+  try {
+    const authorized = await verifyAdminUser(user);
+
+    if (!authorized) {
+      showMsg("Access Denied - Admin verification failed.");
+      showDebug("Your account is not authorized for the Admin Panel.");
+
+      await auth.signOut();
+      verificationInProgress = false;
       return;
     }
-    const data = doc.data();
-    debugEl.innerText = "isAdmin = " + data.isAdmin + " | Type = " + typeof data.isAdmin;
-    if(data.isAdmin === true){
-      showMsg("Admin Confirmed! Dashboard khul raha hai...");
-      setTimeout(()=> window.location.href = "dashboard.html", 500);
-    } else {
-      showMsg("Tum Admin nahi ho! isAdmin = " + data.isAdmin);
-    }
-  }catch(e){
-    showMsg("Firestore Error: " + e.message);
+
+    localStorage.setItem("adminLogin", "1");
+    sessionStorage.setItem("checked", "1");
+
+    showMsg("Admin Confirmed! Dashboard khul raha hai...");
+
+    window.location.replace("dashboard.html");
+
+  } catch (error) {
+    console.error("Admin verification error:", error);
+    showMsg("Verification Error: " + error.message);
+
+    await auth.signOut().catch(() => {});
+    verificationInProgress = false;
   }
 }
 
-auth.getRedirectResult().then((r)=>{ if(r && r.user) checkAdmin(r.user); }).catch(e=> showMsg("Google Error: " + e.message));
-
-auth.onAuthStateChanged((user)=>{
-  // Sirf tab auto-check karo jab page load pe pehle se login ho, warna double check hoga
-  if(user && !sessionStorage.getItem("checked")){
-    sessionStorage.setItem("checked","1");
-    // Agar redirect se aaya hai to getRedirectResult handle karega, warna yahan se
-    if(!window.location.search.includes("apiKey")) checkAdmin(user);
+// Check existing Firebase session and newly authenticated users.
+auth.onAuthStateChanged((user) => {
+  if (user) {
+    handleAuthenticatedAdmin(user);
+  } else {
+    verificationInProgress = false;
+    localStorage.removeItem("adminLogin");
   }
 });
 
-document.getElementById("emailLoginBtn").addEventListener("click", async ()=>{
+// Email and password login.
+emailLoginBtn.addEventListener("click", async () => {
   const email = document.getElementById("email").value.trim();
-  const pass = document.getElementById("password").value;
-  if(!email || !pass){ showMsg("Email aur Password dono likho"); return; }
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    showMsg("Email aur Password dono likho");
+    return;
+  }
+
+  if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    showMsg("Access Denied - Admin Only");
+    return;
+  }
+
   showMsg("Login ho raha hai...");
-  try{
-    const cred = await auth.signInWithEmailAndPassword(email, pass);
-    sessionStorage.setItem("checked","1");
-    checkAdmin(cred.user);
-  }catch(e){ showMsg("Email Login Error: " + e.message); }
+  showDebug("");
+
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+  } catch (error) {
+    console.error("Email login error:", error);
+    showMsg("Email Login Error: " + error.message);
+  }
 });
 
-document.getElementById("googleBtn").addEventListener("click", async ()=>{
+// Google login is retained, but the same admin verification applies.
+googleBtn.addEventListener("click", async () => {
   showMsg("Google khul raha hai...");
+  showDebug("");
+
   const provider = new firebase.auth.GoogleAuthProvider();
-  try{ await auth.signInWithRedirect(provider); }catch(e){ showMsg("Google Error: " + e.message); }
+
+  try {
+    await auth.signInWithRedirect(provider);
+  } catch (error) {
+    console.error("Google login error:", error);
+    showMsg("Google Error: " + error.message);
+  }
 });
 </script>
 </body>

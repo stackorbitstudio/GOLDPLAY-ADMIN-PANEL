@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,15 +31,22 @@ textarea{resize:vertical;min-height:60px}
 .task-card{border-top:1px solid #F1F5F9;padding:12px 0}
 .task-card:first-of-type{border-top:none}
 .task-card b{font-size:14px}.task-card small{font-size:11px;color:#64748B;display:block;margin-top:2px}
-.task-card p{font-size:12px;color:#475569;margin:6px 0}
+.task-card p{font-size:12px;color:#475569;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900}
 .badge-active{background:#DCFCE7;color:#166534}.badge-inactive{background:#FEE2E2;color:#991B1B}
 .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .reward{font-size:13px;font-weight:900;color:#D97706;text-align:right;white-space:nowrap}
+button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:420px){.stats{gap:6px}.stat{padding:9px 5px}.stat .num{font-size:18px}.stat .txt{font-size:10px}}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">Home</a></div>
+
+<div class="top">
+  <div class="logo">GOLD<span>PLAY</span></div>
+  <a href="dashboard.html" class="btn-home">Home</a>
+</div>
+
 <div class="wrap">
 <div class="page-title">Tasks Management</div>
 <p class="page-sub">Create, Manage And Control Platform Tasks And Rewards</p>
@@ -56,10 +64,13 @@ textarea{resize:vertical;min-height:60px}
 
 <div class="card" id="addBox">
 <h3>Add New Task</h3>
+
 <label>Task Title</label>
-<input id="taskTitle" placeholder="Example: Watch Ad And Earn">
+<input id="taskTitle" maxlength="120" placeholder="Example: Watch Ad And Earn">
+
 <label>Task Description</label>
-<textarea id="taskDesc" placeholder="Example: Watch 1 Ad for 30 seconds and get reward."></textarea>
+<textarea id="taskDesc" maxlength="2000" placeholder="Example: Watch 1 Ad for 30 seconds and get reward."></textarea>
+
 <label>Task Type</label>
 <select id="taskType">
 <option value="daily">Daily Task</option>
@@ -69,16 +80,21 @@ textarea{resize:vertical;min-height:60px}
 <option value="login">Daily Login</option>
 <option value="other">Other</option>
 </select>
+
 <label>Reward Coins</label>
-<input id="taskReward" type="number" placeholder="Example: 10">
+<input id="taskReward" type="number" min="0" step="1" max="1000000000" placeholder="Example: 10">
+
 <label>Task Link (Optional)</label>
-<input id="taskLink" placeholder="https://...">
-<button class="btn-orange" onclick="addTask()">Add Task</button>
+<input id="taskLink" type="url" maxlength="2000" placeholder="https://...">
+
+<button class="btn-orange" id="addTaskButton" onclick="addTask()">Add Task</button>
 </div>
 
 <div class="card">
 <h3>All Tasks</h3>
-<div id="taskList"><p style="text-align:center;color:#64748B;font-size:12px">Loading tasks...</p></div>
+<div id="taskList">
+<p style="text-align:center;color:#64748B;font-size:12px">Loading tasks...</p>
+</div>
 </div>
 </div>
 
@@ -86,65 +102,395 @@ textarea{resize:vertical;min-height:60px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
-<script>
-let allTasks = [];
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadTasks(); });
 
-async function loadTasks(){
-  const snap = await db.collection("tasks").get().catch(()=>null);
-  allTasks = []; if(snap) snap.forEach(doc=>{ allTasks.push({id:doc.id, ...doc.data()}); });
-  let active=0, inactive=0;
-  allTasks.forEach(t=>{ if(t.isActive!==false) active++; else inactive++; });
-  document.getElementById("totalTasks").innerText = allTasks.length;
-  document.getElementById("activeTasks").innerText = active;
-  document.getElementById("inactiveTasks").innerText = inactive;
+<script>
+"use strict";
+
+let allTasks = [];
+let tasksListener = null;
+let isAdminReady = false;
+let operationInProgress = false;
+
+const taskList = document.getElementById("taskList");
+
+function showMessage(message) {
+  alert(message);
+}
+
+function validReward(value) {
+  if (value === "" || value === null || value === undefined) {
+    return null;
+  }
+
+  const number = Number(value);
+
+  if (
+    !Number.isSafeInteger(number) ||
+    number < 0 ||
+    number > 1000000000
+  ) {
+    return null;
+  }
+
+  return number;
+}
+
+function safeTaskLink(value) {
+  if (!value) return "";
+
+  try {
+    const url = new URL(value);
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return "";
+    }
+
+    return url.href;
+  } catch (error) {
+    return "";
+  }
+}
+
+function taskIsActive(task) {
+  if (task.isActive === false) return false;
+  if (String(task.status || "").toLowerCase() === "inactive") return false;
+  if (String(task.status || "").toLowerCase() === "disabled") return false;
+
+  return true;
+}
+
+function setButtonBusy(button, busy, busyText) {
+  if (!button) return;
+
+  if (busy) {
+    button.dataset.originalText = button.textContent;
+    button.textContent = busyText || "Please wait...";
+    button.disabled = true;
+  } else {
+    button.textContent = button.dataset.originalText || button.textContent;
+    button.disabled = false;
+  }
+}
+
+function updateStats() {
+  const active = allTasks.filter(taskIsActive).length;
+  const inactive = allTasks.length - active;
+
+  document.getElementById("totalTasks").textContent = allTasks.length;
+  document.getElementById("activeTasks").textContent = active;
+  document.getElementById("inactiveTasks").textContent = inactive;
+}
+
+function renderTasks() {
+  taskList.replaceChildren();
+
+  if (allTasks.length === 0) {
+    const message = document.createElement("p");
+    message.style.textAlign = "center";
+    message.style.color = "#64748B";
+    message.textContent = "No Tasks Found. Add Your First Task Above.";
+    taskList.appendChild(message);
+    return;
+  }
+
+  allTasks.forEach((task) => {
+    const isActive = taskIsActive(task);
+    const reward = validReward(task.reward ?? task.coins) ?? 0;
+
+    const card = document.createElement("div");
+    card.className = "task-card";
+
+    const header = document.createElement("div");
+    header.style.display = "flex";
+    header.style.justifyContent = "space-between";
+    header.style.gap = "8px";
+
+    const details = document.createElement("div");
+
+    const title = document.createElement("b");
+    title.textContent = task.title || "Task";
+
+    const meta = document.createElement("small");
+    const createdDate = task.createdAt && task.createdAt.toDate
+      ? task.createdAt.toDate().toLocaleDateString()
+      : "-";
+
+    meta.textContent =
+      "Type: " + (task.type || "daily") +
+      " | Created: " + createdDate;
+
+    const badge = document.createElement("span");
+    badge.className = "badge " + (isActive ? "badge-active" : "badge-inactive");
+    badge.textContent = isActive ? "ENABLED" : "DISABLED";
+
+    details.append(title, meta, badge);
+
+    const rewardElement = document.createElement("div");
+    rewardElement.className = "reward";
+    rewardElement.textContent = reward.toLocaleString() + " Coins";
+
+    header.append(details, rewardElement);
+
+    const description = document.createElement("p");
+    description.textContent = task.description || "";
+
+    card.append(header, description);
+
+    const link = safeTaskLink(task.link);
+
+    if (link) {
+      const taskLink = document.createElement("a");
+      taskLink.href = link;
+      taskLink.target = "_blank";
+      taskLink.rel = "noopener noreferrer";
+      taskLink.textContent = "Open Task Link";
+      taskLink.style.fontSize = "12px";
+      taskLink.style.display = "inline-block";
+      taskLink.style.marginTop = "5px";
+      card.appendChild(taskLink);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const toggleButton = document.createElement("button");
+    toggleButton.className = isActive ? "btn-grey" : "btn-green";
+    toggleButton.textContent = isActive ? "Disable" : "Enable";
+    toggleButton.addEventListener("click", () => {
+      toggleTask(task.id, isActive, toggleButton);
+    });
+
+    const editButton = document.createElement("button");
+    editButton.className = "btn-orange";
+    editButton.style.width = "auto";
+    editButton.style.marginTop = "0";
+    editButton.textContent = "Edit Reward";
+    editButton.addEventListener("click", () => {
+      editTask(task.id, reward);
+    });
+
+    const removeButton = document.createElement("button");
+    removeButton.className = "btn-red";
+    removeButton.textContent = "Remove Task";
+    removeButton.addEventListener("click", () => {
+      removeTask(task.id, removeButton);
+    });
+
+    const historyLink = document.createElement("a");
+    historyLink.href = "task-history.html";
+    historyLink.className = "btn-grey";
+    historyLink.style.textDecoration = "none";
+    historyLink.style.padding = "7px 10px";
+    historyLink.textContent = "History";
+
+    actions.append(toggleButton, editButton, removeButton, historyLink);
+    card.appendChild(actions);
+    taskList.appendChild(card);
+  });
+}
+
+function handleTaskSnapshot(snapshot) {
+  allTasks = [];
+
+  snapshot.forEach((doc) => {
+    allTasks.push({
+      id: doc.id,
+      ...doc.data()
+    });
+  });
+
+  updateStats();
   renderTasks();
 }
-function renderTasks(){
-  const list = document.getElementById("taskList");
-  if(allTasks.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>No Tasks Found. Add Your First Task Above.</p>"; return; }
-  let html="";
-  allTasks.forEach(t=>{
-    const isActive = t.isActive!==false;
-    html += `<div class="task-card">
-    <div style="display:flex;justify-content:space-between;gap:8px"><div><b>${t.title||"Task"}</b><small>Type: ${t.type||"daily"} | Created: ${t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleDateString() : "-"}</small><span class="badge ${isActive?'badge-active':'badge-inactive'}">${isActive?'ENABLED':'DISABLED'}</span></div>
-    <div class="reward">${t.reward||t.coins||0} Coins</div></div>
-    <p>${t.description||""}</p>
-    <div class="actions">
-    <button class="${isActive?'btn-grey':'btn-green'}" onclick="toggleTask('${t.id}', ${isActive})">${isActive?'Disable':'Enable'}</button>
-    <button class="btn-orange" onclick="editTask('${t.id}', ${t.reward||t.coins||0})">Edit Reward</button>
-    <button class="btn-red" onclick="removeTask('${t.id}')">Remove Task</button>
-    <a href="task-history.html" class="btn-grey" style="text-decoration:none;padding:7px 10px">History</a>
-    </div></div>`;
-  });
-  list.innerHTML = html;
+
+function loadTasks() {
+  if (!isAdminReady) return;
+
+  if (tasksListener) {
+    tasksListener();
+    tasksListener = null;
+  }
+
+  taskList.textContent = "Loading tasks...";
+
+  tasksListener = db.collection("tasks").onSnapshot(
+    handleTaskSnapshot,
+    (error) => {
+      console.error("Tasks loading failed:", error);
+      taskList.textContent = "Unable to load tasks. Check Firebase permissions.";
+      showMessage("Tasks could not be loaded. Please try again.");
+    }
+  );
 }
-async function addTask(){
+
+async function addTask() {
+  if (!isAdminReady || operationInProgress) return;
+
   const title = document.getElementById("taskTitle").value.trim();
   const desc = document.getElementById("taskDesc").value.trim();
   const type = document.getElementById("taskType").value;
-  const reward = parseInt(document.getElementById("taskReward").value);
-  const link = document.getElementById("taskLink").value.trim();
-  if(!title || isNaN(reward)){ alert("Please Enter Task Title and Reward Coins"); return; }
-  await db.collection("tasks").add({title: title, description: desc, type: type, reward: reward, coins: reward, link: link, isActive: true, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-  document.getElementById("taskTitle").value=""; document.getElementById("taskDesc").value=""; document.getElementById("taskReward").value=""; document.getElementById("taskLink").value="";
-  alert("Task Added Successfully!"); loadTasks();
+  const rewardInput = document.getElementById("taskReward").value.trim();
+  const linkInput = document.getElementById("taskLink").value.trim();
+
+  const reward = validReward(rewardInput);
+
+  if (!title) {
+    showMessage("Please enter a task title.");
+    return;
+  }
+
+  if (reward === null) {
+    showMessage("Reward must be a whole number between 0 and 1,000,000,000.");
+    return;
+  }
+
+  let link = "";
+
+  if (linkInput) {
+    link = safeTaskLink(linkInput);
+
+    if (!link) {
+      showMessage("Please enter a valid HTTP or HTTPS task link.");
+      return;
+    }
+  }
+
+  const button = document.getElementById("addTaskButton");
+
+  operationInProgress = true;
+  setButtonBusy(button, true, "Adding Task...");
+
+  try {
+    await db.collection("tasks").add({
+      title: title,
+      description: desc,
+      type: type,
+      reward: reward,
+      coins: reward,
+      link: link,
+      isActive: true,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    document.getElementById("taskTitle").value = "";
+    document.getElementById("taskDesc").value = "";
+    document.getElementById("taskReward").value = "";
+    document.getElementById("taskLink").value = "";
+
+    showMessage("Task Added Successfully!");
+
+  } catch (error) {
+    console.error("Task creation failed:", error);
+    showMessage("Task could not be added. Please check Firebase permissions and try again.");
+  } finally {
+    operationInProgress = false;
+    setButtonBusy(button, false);
+  }
 }
-async function toggleTask(id, isActive){
-  await db.collection("tasks").doc(id).update({isActive: !isActive});
-  loadTasks();
+
+async function toggleTask(id, currentStatus, button) {
+  if (!isAdminReady || operationInProgress) return;
+
+  operationInProgress = true;
+  setButtonBusy(button, true, "Updating...");
+
+  try {
+    await db.collection("tasks").doc(id).update({
+      isActive: !currentStatus,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+  } catch (error) {
+    console.error("Task status update failed:", error);
+    showMessage("Task status could not be updated.");
+  } finally {
+    operationInProgress = false;
+    setButtonBusy(button, false);
+  }
 }
-async function editTask(id, oldReward){
-  const v = prompt("Enter New Reward Coins:", oldReward); if(v===null) return;
-  const n = parseInt(v); if(isNaN(n)){ alert("Please Enter Valid Number"); return; }
-  await db.collection("tasks").doc(id).update({reward: n, coins: n});
-  loadTasks();
+
+async function editTask(id, oldReward) {
+  if (!isAdminReady || operationInProgress) return;
+
+  const value = prompt("Enter New Reward Coins:", String(oldReward));
+
+  if (value === null) return;
+
+  const reward = validReward(value.trim());
+
+  if (reward === null) {
+    showMessage("Please enter a whole number between 0 and 1,000,000,000.");
+    return;
+  }
+
+  operationInProgress = true;
+
+  try {
+    await db.collection("tasks").doc(id).update({
+      reward: reward,
+      coins: reward,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    showMessage("Task reward updated successfully.");
+
+  } catch (error) {
+    console.error("Task reward update failed:", error);
+    showMessage("Task reward could not be updated.");
+  } finally {
+    operationInProgress = false;
+  }
 }
-async function removeTask(id){
-  if(!confirm("Do you want to remove this task? This cannot be undone.")) return;
-  await db.collection("tasks").doc(id).delete();
-  loadTasks();
+
+async function removeTask(id, button) {
+  if (!isAdminReady || operationInProgress) return;
+
+  const confirmed = confirm(
+    "Do you want to remove this task? This cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  operationInProgress = true;
+  setButtonBusy(button, true, "Removing...");
+
+  try {
+    await db.collection("tasks").doc(id).delete();
+    showMessage("Task removed successfully.");
+
+  } catch (error) {
+    console.error("Task deletion failed:", error);
+    showMessage("Task could not be removed.");
+  } finally {
+    operationInProgress = false;
+    setButtonBusy(button, false);
+  }
 }
+
+async function initializeTaskManagement() {
+  try {
+    const authorized = await checkAdmin();
+
+    if (!authorized) return;
+
+    isAdminReady = true;
+    loadTasks();
+
+  } catch (error) {
+    console.error("Admin verification failed:", error);
+    showMessage("Admin verification failed. Please login again.");
+    location.href = "index.html";
+  }
+}
+
+window.addEventListener("beforeunload", () => {
+  if (tasksListener) {
+    tasksListener();
+    tasksListener = null;
+  }
+});
+
+initializeTaskManagement();
 </script>
 </body>
-  </html>
+</html>

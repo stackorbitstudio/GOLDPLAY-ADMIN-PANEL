@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,28 +33,32 @@ input:focus{border-color:#FF8C00}
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">🏠 Home</a></div>
+
 <div class="wrap">
 <div class="page-title">Rates Management</div>
-<p class="page-sub">GP Coin / USD Rate Control</p>
+<p class="page-sub">GP Coin / PKR Rate Control</p>
 
 <div class="big-rate">
 <div class="num" id="currentRate">Loading...</div>
-<small>Current Rate - 1 GP Coin = ? USD</small>
+<small>Current Rate - 1 GP Coin = ? PKR</small>
 <div style="font-size:13px;font-weight:800;margin-top:6px" id="currentLimits">Min: 1000 | Max: 50000 | 1 Per Week</div>
 </div>
 
 <div class="card">
 <h3>💱 Update Conversion Rate</h3>
-<label>1 GP Coin = Kitne USD ? (GP Coin / USD)</label>
-<input id="gpToUsd" type="number" step="0.0001" placeholder="Example: 0.001">
+<label>1 GP Coin = Kitne PKR ? (GP Coin / PKR)</label>
+<input id="gpToPkr" type="number" min="0.0001" step="0.0001" placeholder="Example: 0.10">
+
 <div class="row">
-<div><label>Minimum Withdrawal (Coins)</label><input id="minWithdraw" type="number" placeholder="1000"></div>
-<div><label>Maximum Withdrawal (Coins)</label><input id="maxWithdraw" type="number" placeholder="50000"></div>
+<div><label>Minimum Withdrawal (Coins)</label><input id="minWithdraw" type="number" min="1" step="1" placeholder="1000"></div>
+<div><label>Maximum Withdrawal (Coins)</label><input id="maxWithdraw" type="number" min="1" step="1" placeholder="50000"></div>
 </div>
+
 <label>1 Week me Kitni Withdrawal Allowed?</label>
-<input id="weeklyLimit" type="number" placeholder="1">
+<input id="weeklyLimit" type="number" min="1" step="1" placeholder="1">
+
 <div class="preview" id="previewBox">Preview yahan dikhega...</div>
-<button class="btn-orange" onclick="updateRate()">Update Rate</button>
+<button class="btn-orange" id="updateRateButton" type="button">Update Rate</button>
 </div>
 
 <div class="card">
@@ -66,70 +71,255 @@ input:focus{border-color:#FF8C00}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
 <script>
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadRate(); loadHistory(); });
+"use strict";
 
-async function loadRate(){
-  try{
-    const d = await db.collection("rates").doc("conversion").get();
-    if(d.exists){
-      const r = d.data();
-      document.getElementById("currentRate").innerText = `1 GP Coin = ${r.gpToUsd || r.rate || "0.001"} USD`;
-      document.getElementById("currentLimits").innerText = `Min: ${r.minWithdraw||1000} | Max: ${r.maxWithdraw||50000} | ${r.weeklyLimit||1} Per Week`;
-      document.getElementById("gpToUsd").value = r.gpToUsd || r.rate || "";
-      document.getElementById("minWithdraw").value = r.minWithdraw || 1000;
-      document.getElementById("maxWithdraw").value = r.maxWithdraw || 50000;
-      document.getElementById("weeklyLimit").value = r.weeklyLimit || 1;
-      updatePreview();
-    } else {
-      document.getElementById("currentRate").innerText = "1 GP Coin = 0.001 USD (Default)";
-      document.getElementById("gpToUsd").value = 0.001;
-      document.getElementById("minWithdraw").value = 1000;
-      document.getElementById("maxWithdraw").value = 50000;
-      document.getElementById("weeklyLimit").value = 1;
-      updatePreview();
+const rateElements = {
+  currentRate: document.getElementById("currentRate"),
+  currentLimits: document.getElementById("currentLimits"),
+  rate: document.getElementById("gpToPkr"),
+  min: document.getElementById("minWithdraw"),
+  max: document.getElementById("maxWithdraw"),
+  weekly: document.getElementById("weeklyLimit"),
+  preview: document.getElementById("previewBox"),
+  history: document.getElementById("historyList"),
+  button: document.getElementById("updateRateButton")
+};
+
+let authorizedAdmin = false;
+
+function showMessage(message) {
+  alert(message);
+}
+
+function getPositiveNumber(element) {
+  const value = Number(element.value);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function updatePreview() {
+  const rate = Number(rateElements.rate.value) || 0;
+  const min = Number(rateElements.min.value) || 1000;
+  const max = Number(rateElements.max.value) || 50000;
+
+  rateElements.preview.textContent =
+    "1000 Coins = " + (1000 * rate).toFixed(2) +
+    " PKR | " + min + " Coins = " +
+    (min * rate).toFixed(2) + " PKR (Min) | " +
+    max + " Coins = " + (max * rate).toFixed(2) +
+    " PKR (Max)";
+}
+
+function showCurrentRate(rate, min, max, weekly) {
+  rateElements.currentRate.textContent =
+    "1 GP Coin = " + rate + " PKR";
+
+  rateElements.currentLimits.textContent =
+    "Min: " + min + " | Max: " + max +
+    " | " + weekly + " Per Week";
+}
+
+async function loadRate() {
+  try {
+    const snapshot = await db.collection("settings").doc("app").get();
+
+    const data = snapshot.exists ? snapshot.data() : {};
+
+    const rate = Number(data.coinRate || data.pkrRate || 0.1);
+    const min = Number(data.minWithdrawCoins || 1000);
+    const max = Number(data.maxWithdrawCoins || 50000);
+    const weekly = Number(data.weeklyLimit || 1);
+
+    rateElements.rate.value = rate;
+    rateElements.min.value = min;
+    rateElements.max.value = max;
+    rateElements.weekly.value = weekly;
+
+    showCurrentRate(rate, min, max, weekly);
+    updatePreview();
+
+  } catch (error) {
+    console.error("Rate load error:", error);
+    rateElements.currentRate.textContent = "Rate load nahi hua";
+    showMessage("Rate load nahi ho saka. Firebase connection check karein.");
+  }
+}
+
+async function loadHistory() {
+  try {
+    const snapshot = await db.collection("ratesHistory")
+      .orderBy("createdAt", "desc")
+      .limit(10)
+      .get();
+
+    rateElements.history.replaceChildren();
+
+    if (snapshot.empty) {
+      const message = document.createElement("p");
+      message.textContent = "Koi History nahi";
+      message.style.textAlign = "center";
+      message.style.color = "#64748B";
+      rateElements.history.appendChild(message);
+      return;
     }
-  }catch(e){ document.getElementById("currentRate").innerText = "Rate load nahi hua"; }
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+
+      const row = document.createElement("div");
+      row.className = "hist-row";
+
+      const details = document.createElement("span");
+      const rate = Number(data.coinRate || data.pkrRate || data.gpToPkr || 0);
+      const min = Number(data.minWithdrawCoins || data.minWithdraw || 1000);
+      const max = Number(data.maxWithdrawCoins || data.maxWithdraw || 50000);
+
+      details.textContent =
+        "1 GP Coin = " + rate + " PKR | Min " +
+        min + " | Max " + max;
+
+      const date = document.createElement("small");
+      const timestamp = data.createdAt;
+
+      date.textContent =
+        timestamp && typeof timestamp.toDate === "function"
+          ? timestamp.toDate().toLocaleString()
+          : "";
+
+      row.append(details, date);
+      rateElements.history.appendChild(row);
+    });
+
+  } catch (error) {
+    console.error("History load error:", error);
+
+    rateElements.history.textContent =
+      "History load nahi hui";
+  }
 }
 
-function updatePreview(){
-  const rate = parseFloat(document.getElementById("gpToUsd").value) || 0;
-  const min = parseInt(document.getElementById("minWithdraw").value) || 1000;
-  const max = parseInt(document.getElementById("maxWithdraw").value) || 50000;
-  document.getElementById("previewBox").innerHTML = `👉 <b>1000 Coins</b> = ${(1000*rate).toFixed(2)} USD &nbsp; | &nbsp; <b>${min} Coins</b> = ${(min*rate).toFixed(2)} USD (Min) &nbsp; | &nbsp; <b>${max} Coins</b> = ${(max*rate).toFixed(2)} USD (Max)`;
-}
-document.getElementById("gpToUsd").addEventListener("input", updatePreview);
-document.getElementById("minWithdraw").addEventListener("input", updatePreview);
-document.getElementById("maxWithdraw").addEventListener("input", updatePreview);
+async function updateRate() {
+  if (!authorizedAdmin) {
+    showMessage("Admin verification required.");
+    return;
+  }
 
-async function updateRate(){
-  const gpToUsd = parseFloat(document.getElementById("gpToUsd").value);
-  const minWithdraw = parseInt(document.getElementById("minWithdraw").value);
-  const maxWithdraw = parseInt(document.getElementById("maxWithdraw").value);
-  const weeklyLimit = parseInt(document.getElementById("weeklyLimit").value);
-  if(isNaN(gpToUsd) || gpToUsd<=0){ alert("Sahi Rate likho"); return; }
-  if(!confirm(`Rate Update karna hai?\n1 GP Coin = ${gpToUsd} USD\nMin: ${minWithdraw} | Max: ${maxWithdraw}`)) return;
-  await db.collection("rates").doc("conversion").set({
-    gpToUsd: gpToUsd, rate: gpToUsd, minWithdraw: minWithdraw, maxWithdraw: maxWithdraw, weeklyLimit: weeklyLimit,
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  }, {merge:true});
-  await db.collection("ratesHistory").add({
-    gpToUsd: gpToUsd, minWithdraw: minWithdraw, maxWithdraw: maxWithdraw,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  });
-  alert("Rate Update ho gaya!");
-  loadRate(); loadHistory();
+  const coinRate = getPositiveNumber(rateElements.rate);
+  const minWithdrawCoins = getPositiveNumber(rateElements.min);
+  const maxWithdrawCoins = getPositiveNumber(rateElements.max);
+  const weeklyLimit = getPositiveNumber(rateElements.weekly);
+
+  if (
+    !coinRate ||
+    !minWithdrawCoins ||
+    !maxWithdrawCoins ||
+    !weeklyLimit ||
+    !Number.isInteger(minWithdrawCoins) ||
+    !Number.isInteger(maxWithdrawCoins) ||
+    !Number.isInteger(weeklyLimit)
+  ) {
+    showMessage("Tamam fields mein valid positive numbers enter karein.");
+    return;
+  }
+
+  if (maxWithdrawCoins < minWithdrawCoins) {
+    showMessage("Maximum withdrawal minimum se kam nahi ho sakti.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Rate Update karna hai?\n" +
+    "1 GP Coin = " + coinRate + " PKR\n" +
+    "Minimum: " + minWithdrawCoins +
+    "\nMaximum: " + maxWithdrawCoins +
+    "\nWeekly Limit: " + weeklyLimit
+  );
+
+  if (!confirmed) return;
+
+  rateElements.button.disabled = true;
+  rateElements.button.textContent = "Updating...";
+
+  try {
+    const settingsRef = db.collection("settings").doc("app");
+
+    const settingsData = {
+      coinRate: coinRate,
+      pkrRate: coinRate,
+      minWithdrawCoins: minWithdrawCoins,
+      maxWithdrawCoins: maxWithdrawCoins,
+      weeklyLimit: weeklyLimit,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    const historyData = {
+      coinRate: coinRate,
+      pkrRate: coinRate,
+      minWithdrawCoins: minWithdrawCoins,
+      maxWithdrawCoins: maxWithdrawCoins,
+      weeklyLimit: weeklyLimit,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    await db.runTransaction(async (transaction) => {
+      transaction.set(settingsRef, settingsData, { merge: true });
+
+      const historyRef = db.collection("ratesHistory").doc();
+      transaction.set(historyRef, historyData);
+    });
+
+    showMessage("Rate Update ho gaya!");
+
+    await loadRate();
+    await loadHistory();
+
+  } catch (error) {
+    console.error("Rate update error:", error);
+    showMessage("Rate update nahi hua. Firebase Rules aur connection check karein.");
+
+  } finally {
+    rateElements.button.disabled = false;
+    rateElements.button.textContent = "Update Rate";
+  }
 }
 
-async function loadHistory(){
-  try{
-    const snap = await db.collection("ratesHistory").orderBy("createdAt","desc").limit(10).get();
-    if(snap.empty){ document.getElementById("historyList").innerHTML="<p style='text-align:center;color:#64748B'>Koi History nahi</p>"; return; }
-    let html="";
-    snap.forEach(doc=>{ const d=doc.data(); const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : ""; html += `<div class="hist-row"><span>1 GP Coin = <b>${d.gpToUsd} USD</b> | Min ${d.minWithdraw} | Max ${d.maxWithdraw}</span><small>${dt}</small></div>`; });
-    document.getElementById("historyList").innerHTML = html;
-  }catch(e){ document.getElementById("historyList").innerHTML="<p style='text-align:center;color:#64748B'>History load nahi hui</p>"; }
-}
+rateElements.rate.addEventListener("input", updatePreview);
+rateElements.min.addEventListener("input", updatePreview);
+rateElements.max.addEventListener("input", updatePreview);
+
+rateElements.button.addEventListener("click", updateRate);
+
+auth.onAuthStateChanged(async (user) => {
+  authorizedAdmin = false;
+
+  if (!user) {
+    window.location.replace("index.html");
+    return;
+  }
+
+  try {
+    const verified = await verifyAdminUser(user);
+
+    if (!verified) {
+      await auth.signOut();
+      window.location.replace("index.html");
+      return;
+    }
+
+    authorizedAdmin = true;
+
+    await Promise.all([
+      loadRate(),
+      loadHistory()
+    ]);
+
+  } catch (error) {
+    console.error("Admin verification error:", error);
+    await auth.signOut();
+    window.location.replace("index.html");
+  }
+});
 </script>
 </body>
-  </html>
+</html>

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -22,56 +23,297 @@ body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
 .search-box{background:#FFFFFF;border-radius:10px;padding:12px;display:flex;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
 .search-box input{flex:1;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px}
 .btn-orange{background:#FF8C00;color:#fff;border:none;padding:11px 16px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
+.btn-orange:disabled{opacity:.55;cursor:not-allowed}
 .hist-card{border-top:1px solid #F1F5F9;padding:10px 0}
 .hist-card:first-of-type{border-top:none}
 .hist-card b{font-size:13px}.hist-card small{font-size:11px;color:#64748B;display:block;margin-top:2px}
+#loadMoreWrap{text-align:center;margin-top:12px}
+@media(max-width:420px){.stats{gap:6px}.stat{padding:10px 5px}.stat .num{font-size:18px}.search-box{gap:6px}.btn-orange{padding:10px}}
 </style>
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="games.html" class="btn-home">Back To Games</a></div>
+
 <div class="wrap">
 <div class="page-title">Game History</div>
 <p class="page-sub">Who Played Which Game And When</p>
+
 <div class="stats">
-<div class="stat"><div class="num c-blue" id="totalPlayed">0</div><div class="txt">Total Played</div></div>
-<div class="stat"><div class="num c-green" id="todayPlayed">0</div><div class="txt">Today Played</div></div>
+<div class="stat"><div class="num c-blue" id="totalPlayed">0</div><div class="txt">Recorded Wins</div></div>
+<div class="stat"><div class="num c-green" id="todayPlayed">0</div><div class="txt">Today's Wins</div></div>
 <div class="stat"><div class="num c-orange" id="totalCoinsWon">0</div><div class="txt">Coins Won In Games</div></div>
 </div>
-<div class="search-box"><input id="searchInput" placeholder="Search by User Email / Game Title..." oninput="filterHistory()"><button class="btn-orange" onclick="loadHistory()">Search</button></div>
-<div class="card"><h3>All Game Plays</h3><div id="histList"><p style="text-align:center;color:#64748B;font-size:12px">Loading history...</p></div></div>
+
+<div class="search-box">
+<input id="searchInput" placeholder="Search by User Email / Game Title..." oninput="filterHistory()">
+<button class="btn-orange" id="searchButton" onclick="filterHistory()">Search</button>
 </div>
+
+<div class="card">
+<h3>All Game Plays</h3>
+<div id="histList"><p style="text-align:center;color:#64748B;font-size:12px">Loading history...</p></div>
+<div id="loadMoreWrap">
+<button class="btn-orange" id="loadMoreButton" onclick="loadMoreHistory()" style="display:none">Load More</button>
+</div>
+</div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
 <script>
+"use strict";
+
+const PAGE_SIZE = 50;
+
+const GAME_TYPES = [
+  "Bubble Win",
+  "Card Win",
+  "Coin Flip Win",
+  "Dice Win",
+  "Lucky Number Win",
+  "Puzzle Win",
+  "Slot Win",
+  "Wheel Win"
+];
+
 let allHist = [];
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadHistory(); });
-async function loadHistory(){
-  const snap = await db.collection("gameHistory").orderBy("createdAt","desc").limit(100).get().catch(()=>null);
-  allHist = []; if(snap) snap.forEach(doc=>{ allHist.push({id:doc.id, ...doc.data()}); });
-  let today=0, coins=0; const now=new Date(); now.setHours(0,0,0,0);
-  allHist.forEach(h=>{ coins += (h.reward||h.coins||h.wonCoins||0); if(h.createdAt && h.createdAt.toDate && h.createdAt.toDate() >= now) today++; });
-  document.getElementById("totalPlayed").innerText = allHist.length;
-  document.getElementById("todayPlayed").innerText = today;
-  document.getElementById("totalCoinsWon").innerText = coins;
-  renderHist(allHist);
+let lastHistoryDoc = null;
+let hasMoreHistory = false;
+let historyLoading = false;
+let adminVerified = false;
+let userDetailsCache = {};
+
+const histList = document.getElementById("histList");
+const loadMoreButton = document.getElementById("loadMoreButton");
+
+auth.onAuthStateChanged(async (user) => {
+  if (!user) {
+    window.location.href = "index.html";
+    return;
+  }
+
+  try {
+    if (typeof verifyAdminUser !== "function") {
+      throw new Error("Admin verification function is unavailable.");
+    }
+
+    await verifyAdminUser(user);
+    adminVerified = true;
+    await loadHistory(true);
+  } catch (error) {
+    console.error("Game history access denied:", error);
+    histList.textContent = "Access denied or admin verification failed.";
+  }
+});
+
+async function loadHistory(reset = false) {
+  if (!adminVerified || historyLoading) return;
+
+  historyLoading = true;
+  loadMoreButton.disabled = true;
+  loadMoreButton.textContent = "Loading...";
+
+  if (reset) {
+    allHist = [];
+    lastHistoryDoc = null;
+    hasMoreHistory = false;
+    userDetailsCache = {};
+    histList.textContent = "Loading history...";
+  }
+
+  try {
+    let query = db.collectionGroup("transactions")
+      .where("type", "in", GAME_TYPES)
+      .orderBy("createdAt", "desc")
+      .limit(PAGE_SIZE);
+
+    if (lastHistoryDoc) {
+      query = query.startAfter(lastHistoryDoc);
+    }
+
+    const snap = await query.get();
+
+    if (!snap.empty) {
+      lastHistoryDoc = snap.docs[snap.docs.length - 1];
+      hasMoreHistory = snap.docs.length === PAGE_SIZE;
+
+      const records = snap.docs.map((doc) => {
+        const data = doc.data() || {};
+        const parentUser = doc.ref.parent.parent;
+
+        return {
+          id: doc.id,
+          userId: parentUser ? parentUser.id : "",
+          title: data.title || data.type || "Game Win",
+          type: data.type || "",
+          coins: Number(data.coins) || 0,
+          createdAt: data.createdAt || null,
+          userEmail: "",
+          userName: ""
+        };
+      });
+
+      const uniqueUserIds = [...new Set(
+        records.map(item => item.userId).filter(Boolean)
+      )];
+
+      await Promise.all(uniqueUserIds.map(async (uid) => {
+        if (userDetailsCache[uid]) return;
+
+        try {
+          const userDoc = await db.collection("users").doc(uid).get();
+
+          if (userDoc.exists) {
+            const userData = userDoc.data() || {};
+            userDetailsCache[uid] = {
+              email: userData.email || "",
+              name: userData.name || ""
+            };
+          } else {
+            userDetailsCache[uid] = {
+              email: "User profile unavailable",
+              name: ""
+            };
+          }
+        } catch (error) {
+          console.error("Could not load user profile:", uid, error);
+          userDetailsCache[uid] = {
+            email: "Email unavailable",
+            name: ""
+          };
+        }
+      }));
+
+      records.forEach((item) => {
+        const details = userDetailsCache[item.userId] || {};
+        item.userEmail = details.email || "";
+        item.userName = details.name || "";
+      });
+
+      allHist.push(...records);
+    } else {
+      hasMoreHistory = false;
+    }
+
+    updateStats();
+    filterHistory();
+    updateLoadMoreButton();
+
+  } catch (error) {
+    console.error("Game history load failed:", error);
+
+    if (allHist.length === 0) {
+      histList.textContent =
+        "Could not load game history. Please check Firestore permissions and query index, then try again.";
+    } else {
+      showMessage("More history could not be loaded. Please try again.");
+    }
+  } finally {
+    historyLoading = false;
+    loadMoreButton.disabled = false;
+    loadMoreButton.textContent = "Load More";
+    updateLoadMoreButton();
+  }
 }
-function renderHist(arr){
-  const list = document.getElementById("histList");
-  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>No Game Played Yet</p>"; return; }
-  let html="";
-  arr.forEach(h=>{
-    const dt = h.createdAt && h.createdAt.toDate ? h.createdAt.toDate().toLocaleString() : "-";
-    html += `<div class="hist-card"><b>${h.gameTitle||h.title||"Game"}</b><small>${h.userEmail||h.email||""} - ${dt}</small><small style="color:#D97706;font-weight:900">Won: ${h.reward||h.coins||h.wonCoins||0} Coins</small></div>`;
+
+async function loadMoreHistory() {
+  await loadHistory(false);
+}
+
+function updateStats() {
+  let today = 0;
+  let coins = 0;
+
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+
+  allHist.forEach((item) => {
+    coins += item.coins;
+
+    if (item.createdAt && typeof item.createdAt.toDate === "function") {
+      if (item.createdAt.toDate() >= now) today++;
+    }
   });
-  list.innerHTML = html;
+
+  document.getElementById("totalPlayed").textContent = allHist.length;
+  document.getElementById("todayPlayed").textContent = today;
+  document.getElementById("totalCoinsWon").textContent = coins;
 }
-function filterHistory(){
-  const q = document.getElementById("searchInput").value.toLowerCase().trim();
-  if(!q){ renderHist(allHist); return; }
-  renderHist(allHist.filter(h => (h.userEmail||h.email||"").toLowerCase().includes(q) || (h.gameTitle||h.title||"").toLowerCase().includes(q)));
+
+function renderHist(records) {
+  histList.replaceChildren();
+
+  if (records.length === 0) {
+    const empty = document.createElement("p");
+    empty.style.textAlign = "center";
+    empty.style.color = "#64748B";
+    empty.textContent = allHist.length === 0
+      ? "No Game Reward Records Found"
+      : "No matching records found.";
+    histList.appendChild(empty);
+    return;
+  }
+
+  records.forEach((item) => {
+    const card = document.createElement("div");
+    card.className = "hist-card";
+
+    const title = document.createElement("b");
+    title.textContent = item.title;
+
+    const details = document.createElement("small");
+    const dateText = item.createdAt &&
+      typeof item.createdAt.toDate === "function"
+      ? item.createdAt.toDate().toLocaleString()
+      : "Date unavailable";
+
+    details.textContent =
+      (item.userName ? item.userName + " - " : "") +
+      (item.userEmail || "Email unavailable") +
+      " - " + dateText;
+
+    const reward = document.createElement("small");
+    reward.style.color = "#D97706";
+    reward.style.fontWeight = "900";
+    reward.textContent = "Won: " + item.coins + " Coins";
+
+    card.append(title, details, reward);
+    histList.appendChild(card);
+  });
+}
+
+function filterHistory() {
+  const input = document.getElementById("searchInput");
+  const query = input.value.toLowerCase().trim();
+
+  if (!query) {
+    renderHist(allHist);
+    return;
+  }
+
+  const filtered = allHist.filter((item) => {
+    return (
+      item.userEmail.toLowerCase().includes(query) ||
+      item.userName.toLowerCase().includes(query) ||
+      item.title.toLowerCase().includes(query) ||
+      item.type.toLowerCase().includes(query)
+    );
+  });
+
+  renderHist(filtered);
+}
+
+function updateLoadMoreButton() {
+  loadMoreButton.style.display =
+    hasMoreHistory && adminVerified ? "inline-block" : "none";
+}
+
+function showMessage(message) {
+  console.log(message);
 }
 </script>
 </body>
-  </html>
+</html>

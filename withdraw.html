@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,139 +43,571 @@ body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;padding:16px;overflow-y:auto}
 .modal-box{background:#fff;max-width:480px;margin:20px auto;border-radius:14px;padding:16px}
 .modal-box h3{margin:0 0 10px}
-.detail-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:13px}
-.detail-row b{color:#0F172A}.detail-row span{color:#475569;text-align:right}
+.detail-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:13px;gap:10px}
+.detail-row b{color:#0F172A}.detail-row span{color:#475569;text-align:right;overflow-wrap:anywhere}
 input,textarea{width:100%;padding:10px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;margin-bottom:8px}
+button:disabled{opacity:.55;cursor:not-allowed}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">🏠 Home</a></div>
+
+<div class="top">
+  <div class="logo">GOLD<span>PLAY</span></div>
+  <a href="dashboard.html" class="btn-home">🏠 Home</a>
+</div>
+
 <div class="wrap">
-<div class="page-title">Withdrawal Management</div>
-<p class="page-sub">Approve / Reject Requests - GoldPlay Business Control Panel</p>
+  <div class="page-title">Withdrawal Management</div>
+  <p class="page-sub">Approve / Reject Requests - GoldPlay Business Control Panel</p>
 
-<!-- 3 STATEMENTS -->
-<div class="stats">
-<div class="stat"><div class="num c-orange" id="pendingCount">0</div><div class="txt">Pending Requests</div><small id="pendingCoins">0 Coins Pending<br>0 USD Pending</small></div>
-<div class="stat"><div class="num c-green" id="approvedCount">0</div><div class="txt">Approved Requests</div><small id="approvedCoins">0 Coins Paid<br>0 USD Paid</small></div>
-<div class="stat"><div class="num c-red" id="rejectedCount">0</div><div class="txt">Rejected Requests</div><small id="rejectedCoins">0 Coins Returned<br>0 Requests Rejected</small></div>
+  <div class="stats">
+    <div class="stat">
+      <div class="num c-orange" id="pendingCount">0</div>
+      <div class="txt">Pending Requests</div>
+      <small id="pendingCoins">0 Coins Pending<br>0 USD Pending</small>
+    </div>
+    <div class="stat">
+      <div class="num c-green" id="approvedCount">0</div>
+      <div class="txt">Approved Requests</div>
+      <small id="approvedCoins">0 Coins Paid<br>0 USD Paid</small>
+    </div>
+    <div class="stat">
+      <div class="num c-red" id="rejectedCount">0</div>
+      <div class="txt">Rejected Requests</div>
+      <small id="rejectedCoins">0 Coins Returned<br>0 Requests Rejected</small>
+    </div>
+  </div>
+
+  <div class="search-box">
+    <input id="searchInput" placeholder="Search by Name / Email / Account Number...">
+    <button class="btn-orange" id="searchBtn">Search</button>
+  </div>
+
+  <div class="card">
+    <h3>All Requests</h3>
+    <div class="filter-row">
+      <button class="active" data-filter="all">All</button>
+      <button data-filter="pending">Pending</button>
+      <button data-filter="approved">Approved</button>
+      <button data-filter="rejected">Rejected</button>
+    </div>
+    <div id="reqList">
+      <p style="text-align:center;color:#64748B;font-size:13px">Loading requests...</p>
+    </div>
+  </div>
 </div>
 
-<div class="search-box"><input id="searchInput" placeholder="Search by Name / Email / Account Number..." oninput="filterSearch()"><button class="btn-orange" onclick="loadReqs()">Search</button></div>
-
-<div class="card">
-<h3>All Requests</h3>
-<div class="filter-row">
-<button class="active" onclick="filterReq('all',this)">All</button>
-<button onclick="filterReq('pending',this)">Pending</button>
-<button onclick="filterReq('approved',this)">Approved</button>
-<button onclick="filterReq('rejected',this)">Rejected</button>
+<div id="detailModal" class="modal">
+  <div class="modal-box">
+    <h3>📋 Request Details</h3>
+    <div id="detailContent"></div>
+    <button class="btn-grey" id="closeDetailBtn" style="width:100%;margin-top:10px">Close</button>
+  </div>
 </div>
-<div id="reqList"><p style="text-align:center;color:#64748B;font-size:13px">Loading requests...</p></div>
-</div>
-</div>
-
-<!-- DETAILS MODAL -->
-<div id="detailModal" class="modal"><div class="modal-box">
-<h3>📋 Request Details</h3>
-<div id="detailContent"></div>
-<button class="btn-grey" style="width:100%;margin-top:10px" onclick="closeDetail()">Close</button>
-</div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
 <script>
 let allReqs = [];
-let currentFilter = 'all';
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadReqs(); });
+let currentFilter = "all";
+let adminReady = false;
+let processingRequests = new Set();
 
-async function loadReqs(){
-  const snap = await db.collection("withdrawals").get().catch(()=>null);
-  allReqs = []; if(snap) snap.forEach(doc=>{ allReqs.push({id:doc.id, ...doc.data()}); });
-  allReqs.sort((a,b)=>{ const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0; const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0; return tb-ta; });
-  let p=0,a=0,r=0, pCoins=0, aCoins=0, rCoins=0, aUsd=0, pUsd=0;
-  allReqs.forEach(x=>{
-    const c = parseFloat(x.coins||x.amount||0); const u = parseFloat(x.usdAmount||x.usd||0);
-    if(x.status==="pending"){ p++; pCoins+=c; pUsd+=u; }
-    else if(x.status==="approved"){ a++; aCoins+=c; aUsd+=u; }
-    else if(x.status==="rejected"){ r++; rCoins+=c; }
+const reqList = document.getElementById("reqList");
+const detailModal = document.getElementById("detailModal");
+const detailContent = document.getElementById("detailContent");
+
+function showMessage(message, color = "#64748B") {
+  reqList.textContent = "";
+  const p = document.createElement("p");
+  p.style.textAlign = "center";
+  p.style.color = color;
+  p.textContent = message;
+  reqList.appendChild(p);
+}
+
+function requireAdmin() {
+  if (!adminReady) {
+    alert("Admin verification complete nahi hui. Dobara login karein.");
+    return false;
+  }
+  return true;
+}
+
+function safeNumber(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function getCoins(request) {
+  return safeNumber(request.coins ?? request.amount ?? 0);
+}
+
+function getPKR(request) {
+  return safeNumber(
+    request.pkr ?? request.amountPKR ?? request.usdAmount ?? request.usd ?? 0
+  );
+}
+
+function getUserId(request) {
+  return request.userId || request.uid || "";
+}
+
+function getAccount(request) {
+  return request.account || request.accountNumber ||
+    request.accNum || request.walletAddress || "-";
+}
+
+function getMethod(request) {
+  return request.method || request.paymentMethod || "-";
+}
+
+function getStatus(request) {
+  return String(request.status || "pending").toLowerCase();
+}
+
+function getDate(request) {
+  if (request.createdAt && typeof request.createdAt.toDate === "function") {
+    return request.createdAt.toDate().toLocaleString();
+  }
+  return "-";
+}
+
+async function initializePage() {
+  try {
+    const authorized = await checkAdmin();
+    if (!authorized) return;
+
+    adminReady = true;
+    await loadReqs();
+  } catch (error) {
+    console.error("Withdrawal admin verification failed:", error);
+    showMessage("Authorization error: " + error.message, "#DC2626");
+  }
+}
+
+async function loadReqs() {
+  if (!requireAdmin()) return;
+
+  try {
+    showMessage("Loading withdrawal requests...");
+
+    const snapshot = await db.collection("withdrawals").get();
+
+    allReqs = [];
+
+    snapshot.forEach((doc) => {
+      allReqs.push({
+        id: doc.id,
+        ...doc.data()
+      });
+    });
+
+    allReqs.sort((a, b) => {
+      const ta = a.createdAt && a.createdAt.toMillis
+        ? a.createdAt.toMillis() : 0;
+      const tb = b.createdAt && b.createdAt.toMillis
+        ? b.createdAt.toMillis() : 0;
+      return tb - ta;
+    });
+
+    updateStats();
+    renderReqs();
+
+  } catch (error) {
+    console.error("Withdrawal loading failed:", error);
+    showMessage("Requests load nahi ho sakin: " + error.message, "#DC2626");
+  }
+}
+
+function updateStats() {
+  let pending = 0;
+  let approved = 0;
+  let rejected = 0;
+  let pendingCoins = 0;
+  let approvedCoins = 0;
+  let rejectedCoins = 0;
+  let pendingPKR = 0;
+  let approvedPKR = 0;
+
+  allReqs.forEach((request) => {
+    const status = getStatus(request);
+    const coins = getCoins(request);
+    const pkr = getPKR(request);
+
+    if (status === "pending") {
+      pending++;
+      pendingCoins += coins;
+      pendingPKR += pkr;
+    } else if (status === "approved" || status === "paid") {
+      approved++;
+      approvedCoins += coins;
+      approvedPKR += pkr;
+    } else if (status === "rejected") {
+      rejected++;
+      rejectedCoins += coins;
+    }
   });
-  document.getElementById("pendingCount").innerText = p;
-  document.getElementById("approvedCount").innerText = a;
-  document.getElementById("rejectedCount").innerText = r;
-  document.getElementById("pendingCoins").innerHTML = `${pCoins} Coins Pending<br>${pUsd.toFixed(2)} USD Pending`;
-  document.getElementById("approvedCoins").innerHTML = `${aCoins} Coins Paid<br>${aUsd.toFixed(2)} USD Paid`;
-  document.getElementById("rejectedCoins").innerHTML = `${rCoins} Coins Returned<br>${r} Requests Rejected`;
+
+  document.getElementById("pendingCount").textContent = pending;
+  document.getElementById("approvedCount").textContent = approved;
+  document.getElementById("rejectedCount").textContent = rejected;
+
+  document.getElementById("pendingCoins").textContent =
+    pendingCoins + " Coins Pending | PKR " + pendingPKR.toFixed(2) + " Pending";
+
+  document.getElementById("approvedCoins").textContent =
+    approvedCoins + " Coins Paid | PKR " + approvedPKR.toFixed(2) + " Paid";
+
+  document.getElementById("rejectedCoins").textContent =
+    rejectedCoins + " Coins Returned | " + rejected + " Requests Rejected";
+}
+
+function getFilteredRequests() {
+  const query = document.getElementById("searchInput").value
+    .toLowerCase().trim();
+
+  return allReqs.filter((request) => {
+    const statusMatches =
+      currentFilter === "all" || getStatus(request) === currentFilter;
+
+    const searchable = [
+      request.userName,
+      request.name,
+      request.userEmail,
+      request.email,
+      getAccount(request),
+      getMethod(request),
+      request.id
+    ].join(" ").toLowerCase();
+
+    return statusMatches && (!query || searchable.includes(query));
+  });
+}
+
+function createButton(label, className, handler) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener("click", handler);
+  return button;
+}
+
+function renderReqs() {
+  const requests = getFilteredRequests();
+
+  reqList.textContent = "";
+
+  if (requests.length === 0) {
+    showMessage("Koi request nahi hai");
+    return;
+  }
+
+  requests.forEach((request) => {
+    const card = document.createElement("div");
+    card.className = "req-card";
+
+    const top = document.createElement("div");
+    top.className = "req-top";
+
+    const info = document.createElement("div");
+
+    const name = document.createElement("b");
+    name.textContent = request.userName || request.name || "User";
+
+    const email = document.createElement("small");
+    email.textContent =
+      (request.userEmail || request.email || "") + " • " + getDate(request);
+
+    const status = document.createElement("span");
+    const statusValue = getStatus(request);
+    status.className = "badge badge-" +
+      (["pending", "approved", "rejected"].includes(statusValue)
+        ? statusValue : "pending");
+    status.textContent = statusValue.toUpperCase();
+
+    info.appendChild(name);
+    info.appendChild(email);
+    info.appendChild(status);
+
+    const amount = document.createElement("div");
+    amount.className = "amt";
+    amount.appendChild(document.createTextNode(getCoins(request) + " Coins"));
+
+    const pkr = document.createElement("small");
+    pkr.style.color = "#64748B";
+    pkr.textContent = "PKR " + getPKR(request);
+    amount.appendChild(document.createElement("br"));
+    amount.appendChild(pkr);
+
+    top.appendChild(info);
+    top.appendChild(amount);
+
+    const paymentInfo = document.createElement("div");
+    paymentInfo.className = "info";
+
+    const method = document.createElement("b");
+    method.textContent = "Method: ";
+
+    const accountLabel = document.createElement("b");
+    accountLabel.textContent = " | Account: ";
+
+    paymentInfo.appendChild(method);
+    paymentInfo.appendChild(document.createTextNode(getMethod(request)));
+    paymentInfo.appendChild(accountLabel);
+    paymentInfo.appendChild(document.createTextNode(getAccount(request)));
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    actions.appendChild(createButton("Details", "btn-grey", () => {
+      openDetail(request.id);
+    }));
+
+    if (statusValue === "pending") {
+      const approve = createButton("Approve", "btn-green", () => {
+        approveReq(request.id);
+      });
+
+      const reject = createButton("Reject", "btn-red", () => {
+        rejectReq(request.id);
+      });
+
+      if (processingRequests.has(request.id)) {
+        approve.disabled = true;
+        reject.disabled = true;
+      }
+
+      actions.appendChild(approve);
+      actions.appendChild(reject);
+    }
+
+    card.appendChild(top);
+    card.appendChild(paymentInfo);
+    card.appendChild(actions);
+    reqList.appendChild(card);
+  });
+}
+
+function openDetail(id) {
+  const request = allReqs.find((item) => item.id === id);
+  if (!request) return;
+
+  detailContent.textContent = "";
+
+  const fields = [
+    ["User Name", request.userName || request.name || "-"],
+    ["User Email", request.userEmail || request.email || "-"],
+    ["Request Date & Time", getDate(request)],
+    ["Status", getStatus(request).toUpperCase()],
+    ["Coins", getCoins(request) + " Coins"],
+    ["PKR Amount", "PKR " + getPKR(request)],
+    ["Payment Method", getMethod(request)],
+    ["Receiver Name", request.accountName || request.accountHolder || request.receiverName || "-"],
+    ["Receiver Account", getAccount(request)],
+    ["Reject Reason", request.rejectReason || "-"],
+    ["Request ID", request.id]
+  ];
+
+  fields.forEach(([label, value]) => {
+    const row = document.createElement("div");
+    row.className = "detail-row";
+
+    const bold = document.createElement("b");
+    bold.textContent = label;
+
+    const span = document.createElement("span");
+    span.textContent = String(value);
+
+    row.appendChild(bold);
+    row.appendChild(span);
+    detailContent.appendChild(row);
+  });
+
+  const copyButton = createButton("Copy Account Number", "btn-orange", async () => {
+    try {
+      await navigator.clipboard.writeText(String(getAccount(request)));
+      alert("Account number copy ho gaya.");
+    } catch (error) {
+      alert("Copy nahi ho saka. Account number manually copy karein.");
+    }
+  });
+
+  copyButton.style.width = "100%";
+  copyButton.style.marginTop = "10px";
+  detailContent.appendChild(copyButton);
+
+  detailModal.style.display = "block";
+}
+
+function closeDetail() {
+  detailModal.style.display = "none";
+}
+
+async function approveReq(id) {
+  if (!requireAdmin()) return;
+
+  if (!confirm("Kya payment waqai bhej di gayi hai? Request approve karni hai?")) {
+    return;
+  }
+
+  if (processingRequests.has(id)) return;
+  processingRequests.add(id);
   renderReqs();
+
+  try {
+    const requestRef = db.collection("withdrawals").doc(id);
+
+    await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(requestRef);
+
+      if (!snapshot.exists) {
+        throw new Error("Withdrawal request nahi mili.");
+      }
+
+      const data = snapshot.data();
+
+      if (getStatus(data) !== "pending") {
+        throw new Error("Ye request pehle hi process ho chuki hai.");
+      }
+
+      transaction.update(requestRef, {
+        status: "approved",
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+
+    alert("Withdrawal request approved.");
+    await loadReqs();
+
+  } catch (error) {
+    console.error("Withdrawal approval failed:", error);
+    alert("Approve nahi ho saka: " + error.message);
+  } finally {
+    processingRequests.delete(id);
+    renderReqs();
+  }
 }
-function filterReq(f, btn){
-  currentFilter=f;
-  document.querySelectorAll(".filter-row button").forEach(b=>b.classList.remove("active"));
-  btn.classList.add("active"); renderReqs();
+
+async function rejectReq(id) {
+  if (!requireAdmin()) return;
+
+  const reason = prompt(
+    "Reject ki wajah likhein (User ko dikhayi ja sakti hai):",
+    "Details incorrect"
+  );
+
+  if (reason === null) return;
+
+  const cleanReason = reason.trim();
+
+  if (!cleanReason) {
+    alert("Reject reason likhna zaroori hai.");
+    return;
+  }
+
+  if (processingRequests.has(id)) return;
+  processingRequests.add(id);
+  renderReqs();
+
+  try {
+    const requestRef = db.collection("withdrawals").doc(id);
+
+    await db.runTransaction(async (transaction) => {
+      const requestSnapshot = await transaction.get(requestRef);
+
+      if (!requestSnapshot.exists) {
+        throw new Error("Withdrawal request nahi mili.");
+      }
+
+      const request = requestSnapshot.data();
+
+      if (getStatus(request) !== "pending") {
+        throw new Error("Ye request pehle hi process ho chuki hai.");
+      }
+
+      const userId = getUserId(request);
+      const coins = getCoins(request);
+
+      if (!userId) {
+        throw new Error("Request mein user ID missing hai. Refund nahi kiya gaya.");
+      }
+
+      if (!Number.isSafeInteger(coins) || coins <= 0) {
+        throw new Error("Request ke coins invalid hain. Refund nahi kiya gaya.");
+      }
+
+      const userRef = db.collection("users").doc(userId);
+      const userSnapshot = await transaction.get(userRef);
+
+      if (!userSnapshot.exists) {
+        throw new Error("User profile nahi mili. Request pending hi rahegi.");
+      }
+
+      const userData = userSnapshot.data();
+      const currentCoins = Number(userData.coins || 0);
+
+      if (!Number.isSafeInteger(currentCoins) || currentCoins < 0) {
+        throw new Error("User ka current coin balance invalid hai.");
+      }
+
+      const newCoins = currentCoins + coins;
+
+      if (!Number.isSafeInteger(newCoins)) {
+        throw new Error("Refund balance limit se bahar hai.");
+      }
+
+      transaction.update(userRef, {
+        coins: newCoins
+      });
+
+      transaction.update(requestRef, {
+        status: "rejected",
+        rejectReason: cleanReason,
+        refundedCoins: coins,
+        refundedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+
+    alert("Request reject ho gayi aur coins refund ho gaye.");
+    await loadReqs();
+
+  } catch (error) {
+    console.error("Withdrawal rejection failed:", error);
+    alert("Reject/refund nahi ho saka: " + error.message);
+  } finally {
+    processingRequests.delete(id);
+    renderReqs();
+  }
 }
-function filterSearch(){
-  const q = document.getElementById("searchInput").value.toLowerCase().trim();
-  if(!q){ renderReqs(); return; }
-  const filtered = allReqs.filter(x => (x.userName||x.name||"").toLowerCase().includes(q) || (x.userEmail||x.email||"").toLowerCase().includes(q) || (x.account||x.accountNumber||x.walletAddress||"").toLowerCase().includes(q));
-  renderFiltered(filtered);
-}
-function renderReqs(){
-  let arr = allReqs;
-  if(currentFilter!=='all') arr = allReqs.filter(x=>x.status===currentFilter);
-  renderFiltered(arr);
-}
-function renderFiltered(arr){
-  const list = document.getElementById("reqList");
-  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>Koi request nahi hai</p>"; return; }
-  let html="";
-  arr.forEach(w=>{
-    const dateStr = w.createdAt && w.createdAt.toDate ? w.createdAt.toDate().toLocaleString() : "-";
-    html += `<div class="req-card">
-    <div class="req-top"><div><b>${w.userName||w.name||"User"}</b><small>${w.userEmail||w.email||""} • ${dateStr}</small><span class="badge badge-${w.status||"pending"}">${(w.status||"pending").toUpperCase()}</span></div>
-    <div class="amt">${w.coins||w.amount||0} Coins<br><small style="color:#64748B">${w.usdAmount||w.usd||""} USD</small></div></div>
-    <div class="info"><b>Method:</b> ${w.method||w.paymentMethod||"-"} | <b>Account:</b> ${w.account||w.accountNumber||w.walletAddress||"-"}</div>
-    <div class="actions">
-      <button class="btn-grey" onclick="openDetail('${w.id}')">Details</button>
-      ${w.status==="pending" ? `<button class="btn-green" onclick="approveReq('${w.id}')">Approve</button><button class="btn-red" onclick="rejectReq('${w.id}','${w.userId||w.uid||""}', ${w.coins||w.amount||0})">Reject</button>` : ""}
-    </div></div>`;
+
+document.querySelectorAll(".filter-row button").forEach((button) => {
+  button.addEventListener("click", () => {
+    currentFilter = button.dataset.filter;
+
+    document.querySelectorAll(".filter-row button").forEach((item) => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+    renderReqs();
   });
-  list.innerHTML = html;
-}
-function openDetail(id){
-  const w = allReqs.find(x=>x.id===id); if(!w) return;
-  const dateStr = w.createdAt && w.createdAt.toDate ? w.createdAt.toDate().toLocaleString() : "Not Available";
-  const acc = w.account||w.accountNumber||w.walletAddress||"-";
-  const accName = w.accountName||w.accountHolder||w.receiverName||"-";
-  document.getElementById("detailContent").innerHTML = `
-  <div class="detail-row"><b>User Name</b><span>${w.userName||w.name||"-"}</span></div>
-  <div class="detail-row"><b>User Email</b><span>${w.userEmail||w.email||"-"}</span></div>
-  <div class="detail-row"><b>Request Date & Time</b><span>${dateStr}</span></div>
-  <div class="detail-row"><b>Status</b><span>${(w.status||"pending").toUpperCase()}</span></div>
-  <div class="detail-row"><b>Coins</b><span>${w.coins||w.amount||0} Coins</span></div>
-  <div class="detail-row"><b>USD Amount</b><span>${w.usdAmount||w.usd||"-"} USD</span></div>
-  <div class="detail-row"><b>Payment Method</b><span>${w.method||w.paymentMethod||"-"}</span></div>
-  <div class="detail-row"><b>Receiver Name</b><span>${accName}</span></div>
-  <div class="detail-row"><b>Receiver Account</b><span>${acc} <button onclick="copyText('${acc}')" style="border:none;background:#FF8C00;color:#fff;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:800">Copy</button></span></div>
-  <div class="detail-row"><b>Reject Reason</b><span>${w.rejectReason||"-"}</span></div>
-  <div class="detail-row"><b>Request ID</b><span>${w.id}</span></div>`;
-  document.getElementById("detailModal").style.display="block";
-}
-function closeDetail(){ document.getElementById("detailModal").style.display="none"; }
-function copyText(t){ navigator.clipboard.writeText(t); alert("Copy ho gaya: " + t); }
-async function approveReq(id){
-  if(!confirm("Approve karna hai? Payment bhej di hai?")) return;
-  await db.collection("withdrawals").doc(id).update({status:"approved", updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
-  loadReqs();
-}
-async function rejectReq(id, userId, coins){
-  const reason = prompt("Reject ki wajah likho (User ko dikhegi):", "Details incorrect");
-  if(reason===null) return;
-  await db.collection("withdrawals").doc(id).update({status:"rejected", rejectReason: reason, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
-  if(userId && coins>0){ await db.collection("users").doc(userId).update({coins: firebase.firestore.FieldValue.increment(coins)}); }
-  loadReqs();
-}
+});
+
+document.getElementById("searchInput").addEventListener("input", renderReqs);
+document.getElementById("searchBtn").addEventListener("click", renderReqs);
+document.getElementById("closeDetailBtn").addEventListener("click", closeDetail);
+
+detailModal.addEventListener("click", (event) => {
+  if (event.target === detailModal) closeDetail();
+});
+
+initializePage();
 </script>
 </body>
 </html>

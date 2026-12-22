@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -76,31 +77,141 @@ body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
 <script>
-auth.onAuthStateChanged(async (user)=>{
-  if(!user){ window.location.href="index.html"; return; }
-  const doc = await db.collection("users").doc(user.uid).get();
-  if(!doc.exists || doc.data().isAdmin !== true){ window.location.href="index.html"; return; }
-  document.getElementById("adminEmail").innerText = user.email;
-  loadDashboard();
-});
-async function loadDashboard(){
-  try{
-    const uSnap = await db.collection("users").get();
-    let totalCoins=0; uSnap.forEach(d=>{ totalCoins += (d.data().coins||0); });
-    document.getElementById("totalUsers").innerText = uSnap.size;
-    document.getElementById("totalCoins").innerText = totalCoins;
-    const wSnap = await db.collection("withdrawals").get().catch(()=>null);
-    let pending=0, total=0;
-    if(wSnap){ total=wSnap.size; wSnap.forEach(d=>{ if(d.data().status==="pending") pending++; }); }
-    document.getElementById("pendingWithdraw").innerText = pending;
-    document.getElementById("totalWithdraw").innerText = total;
-    let html=""; let i=0;
-    uSnap.forEach(doc=>{ if(i<5){ const d=doc.data(); html += `<div class="act-row"><span><b>${d.name||"User"}</b><small>${d.email||""}</small></span><span style="color:#D97706;font-weight:900">${d.coins||0} Coins</span></div>`; i++; } });
-    document.getElementById("activityList").innerHTML = html || "<p style='text-align:center;color:#64748B'>No Users Found</p>";
-  }catch(e){ document.getElementById("activityList").innerHTML = "<p style='text-align:center;color:#EF4444'>Load Error: " + e.message + "</p>"; }
-}
-async function logout(){ await auth.signOut(); sessionStorage.removeItem("checked"); window.location.href="index.html"; }
+(function () {
+  const adminEmailEl = document.getElementById("adminEmail");
+  const activityListEl = document.getElementById("activityList");
+
+  function showLoadError(error) {
+    activityListEl.textContent = "";
+
+    const message = document.createElement("p");
+    message.style.textAlign = "center";
+    message.style.color = "#EF4444";
+    message.textContent = "Load Error: " + (error.message || "Unknown error");
+
+    activityListEl.appendChild(message);
+  }
+
+  async function loadDashboard() {
+    try {
+      const usersSnapshot = await db.collection("users").get();
+
+      let totalCoins = 0;
+
+      usersSnapshot.forEach((userDoc) => {
+        const userData = userDoc.data();
+        const coins = Number(userData.coins);
+
+        if (Number.isFinite(coins)) {
+          totalCoins += coins;
+        }
+      });
+
+      document.getElementById("totalUsers").textContent =
+        usersSnapshot.size;
+
+      document.getElementById("totalCoins").textContent =
+        totalCoins;
+
+      const withdrawalsSnapshot =
+        await db.collection("withdrawals").get();
+
+      let pendingWithdrawals = 0;
+
+      withdrawalsSnapshot.forEach((withdrawalDoc) => {
+        if (withdrawalDoc.data().status === "pending") {
+          pendingWithdrawals++;
+        }
+      });
+
+      document.getElementById("pendingWithdraw").textContent =
+        pendingWithdrawals;
+
+      document.getElementById("totalWithdraw").textContent =
+        withdrawalsSnapshot.size;
+
+      activityListEl.textContent = "";
+
+      let displayedUsers = 0;
+
+      usersSnapshot.forEach((userDoc) => {
+        if (displayedUsers >= 5) return;
+
+        const userData = userDoc.data();
+
+        const row = document.createElement("div");
+        row.className = "act-row";
+
+        const userInfo = document.createElement("span");
+
+        const name = document.createElement("b");
+        name.textContent = userData.name || "User";
+
+        const email = document.createElement("small");
+        email.textContent = userData.email || "";
+
+        userInfo.appendChild(name);
+        userInfo.appendChild(email);
+
+        const coinInfo = document.createElement("span");
+        coinInfo.style.color = "#D97706";
+        coinInfo.style.fontWeight = "900";
+
+        const coins = Number(userData.coins);
+        coinInfo.textContent =
+          (Number.isFinite(coins) ? coins : 0) + " Coins";
+
+        row.appendChild(userInfo);
+        row.appendChild(coinInfo);
+
+        activityListEl.appendChild(row);
+
+        displayedUsers++;
+      });
+
+      if (displayedUsers === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.style.textAlign = "center";
+        emptyMessage.style.color = "#64748B";
+        emptyMessage.textContent = "No Users Found";
+        activityListEl.appendChild(emptyMessage);
+      }
+
+    } catch (error) {
+      console.error("Dashboard loading failed:", error);
+      showLoadError(error);
+    }
+  }
+
+  async function initializeDashboard() {
+    try {
+      const authorized = await checkAdmin();
+
+      if (!authorized) {
+        return;
+      }
+
+      const user = auth.currentUser;
+
+      if (!user) {
+        window.location.replace("index.html");
+        return;
+      }
+
+      adminEmailEl.textContent = user.email || "Admin";
+
+      await loadDashboard();
+
+    } catch (error) {
+      console.error("Dashboard authorization failed:", error);
+      window.location.replace("index.html");
+    }
+  }
+
+  initializeDashboard();
+})();
 </script>
 </body>
-  </html>
+</html>

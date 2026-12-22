@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,109 +37,540 @@ textarea{resize:vertical;min-height:80px}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">Home</a></div>
+
+<div class="top">
+  <div class="logo">GOLD<span>PLAY</span></div>
+  <a href="dashboard.html" class="btn-home">Home</a>
+</div>
+
 <div class="wrap">
-<div class="page-title">Notifications</div>
-<p class="page-sub">Send Message To Users - GoldPlay Business Control Panel</p>
+  <div class="page-title">Notifications</div>
+  <p class="page-sub">Send Message To Users - GoldPlay Business Control Panel</p>
 
-<div class="stats">
-<div class="stat"><div class="num c-blue" id="totalUsers">0</div><div class="txt">Total Users</div></div>
-<div class="stat"><div class="num c-green" id="totalNoti">0</div><div class="txt">Total Notifications</div></div>
-<div class="stat"><div class="num c-orange" id="todayNoti">0</div><div class="txt">Today Sent</div></div>
-</div>
+  <div class="stats">
+    <div class="stat">
+      <div class="num c-blue" id="totalUsers">0</div>
+      <div class="txt">Total Users</div>
+    </div>
+    <div class="stat">
+      <div class="num c-green" id="totalNoti">0</div>
+      <div class="txt">Total Notifications</div>
+    </div>
+    <div class="stat">
+      <div class="num c-orange" id="todayNoti">0</div>
+      <div class="txt">Today Sent</div>
+    </div>
+  </div>
 
-<div class="card">
-<h3>New Notification</h3>
-<label>Send To</label>
-<div class="chip-row" id="targetRow">
-<button type="button" class="chip active" data-target="all" onclick="selectTarget(this)">All Users</button>
-<button type="button" class="chip" data-target="active" onclick="selectTarget(this)">Active Users</button>
-<button type="button" class="chip" data-target="blocked" onclick="selectTarget(this)">Blocked Users</button>
-<button type="button" class="chip" data-target="one" onclick="selectTarget(this)">One User</button>
-</div>
-<div id="oneUserBox" style="display:none">
-<label>User Email</label>
-<input id="oneEmail" placeholder="example@gmail.com">
-</div>
-<label>Title</label>
-<input id="notiTitle" placeholder="Example: Withdrawal Update">
-<label>Message</label>
-<textarea id="notiMsg" placeholder="Example: Withdrawal will be processed at 6 PM today. Please submit your request on time."></textarea>
-<label>Type</label>
-<select id="notiType">
-<option value="info">Info - Normal Message</option>
-<option value="warning">Warning - Important Message</option>
-<option value="offer">Offer - Bonus / Offer</option>
-<option value="maintenance">Maintenance - App Is Down</option>
-</select>
-<button class="btn-orange" onclick="sendNoti()">Send Notification</button>
-</div>
+  <div class="card">
+    <h3>New Notification</h3>
 
-<div class="card">
-<h3>History - Sent Notifications</h3>
-<div id="notiList"><p style="text-align:center;color:#64748B;font-size:12px">Loading...</p></div>
-</div>
+    <label>Send To</label>
+
+    <div class="chip-row" id="targetRow">
+      <button type="button" class="chip active" data-target="all">All Users</button>
+      <button type="button" class="chip" data-target="active">Active Users</button>
+      <button type="button" class="chip" data-target="blocked">Blocked Users</button>
+      <button type="button" class="chip" data-target="one">One User</button>
+    </div>
+
+    <div id="oneUserBox" style="display:none">
+      <label>User Email</label>
+      <input id="oneEmail" type="email" placeholder="example@gmail.com">
+    </div>
+
+    <label>Title</label>
+    <input id="notiTitle" maxlength="120" placeholder="Example: Withdrawal Update">
+
+    <label>Message</label>
+    <textarea id="notiMsg" maxlength="5000" placeholder="Example: Withdrawal will be processed at 6 PM today. Please submit your request on time."></textarea>
+
+    <label>Type</label>
+    <select id="notiType">
+      <option value="info">Info - Normal Message</option>
+      <option value="warning">Warning - Important Message</option>
+      <option value="offer">Offer - Bonus / Offer</option>
+      <option value="maintenance">Maintenance - App Is Down</option>
+    </select>
+
+    <button class="btn-orange" id="sendButton">Send Notification</button>
+  </div>
+
+  <div class="card">
+    <h3>History - Sent Notifications</h3>
+    <div id="notiList">
+      <p style="text-align:center;color:#64748B;font-size:12px">Loading...</p>
+    </div>
+  </div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
-<script>
-let selectedTarget = "all";
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadStats(); loadNotis(); });
 
-function selectTarget(btn){
-  document.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
-  btn.classList.add("active");
-  selectedTarget = btn.dataset.target;
-  document.getElementById("oneUserBox").style.display = selectedTarget==="one" ? "block" : "none";
+<script>
+"use strict";
+
+let selectedTarget = "all";
+let currentAdmin = null;
+
+const $ = (id) => document.getElementById(id);
+
+function makeElement(tag, className, value) {
+  const element = document.createElement(tag);
+
+  if (className) {
+    element.className = className;
+  }
+
+  if (value !== undefined && value !== null) {
+    element.textContent = String(value);
+  }
+
+  return element;
 }
-async function loadStats(){
-  const uSnap = await db.collection("users").get();
-  document.getElementById("totalUsers").innerText = uSnap.size;
-  const nSnap = await db.collection("notifications").get().catch(()=>null);
-  if(nSnap){
-    document.getElementById("totalNoti").innerText = nSnap.size;
-    let today=0; const now = new Date(); now.setHours(0,0,0,0);
-    nSnap.forEach(doc=>{ const d=doc.data(); if(d.createdAt && d.createdAt.toDate && d.createdAt.toDate() >= now) today++; });
-    document.getElementById("todayNoti").innerText = today;
+
+function selectTarget(target) {
+  selectedTarget = target;
+
+  document.querySelectorAll("#targetRow .chip").forEach((button) => {
+    button.classList.toggle(
+      "active",
+      button.dataset.target === target
+    );
+  });
+
+  $("oneUserBox").style.display =
+    target === "one" ? "block" : "none";
+}
+
+document.querySelectorAll("#targetRow .chip").forEach((button) => {
+  button.addEventListener("click", () => {
+    selectTarget(button.dataset.target);
+  });
+});
+
+async function initializePage() {
+  try {
+    const authorized = await checkAdmin();
+
+    if (!authorized) return;
+
+    currentAdmin = auth.currentUser;
+
+    if (!currentAdmin) {
+      location.href = "index.html";
+      return;
+    }
+
+    await Promise.all([
+      loadStats(),
+      loadNotis()
+    ]);
+
+  } catch (error) {
+    console.error("Notifications initialization failed:", error);
+    alert("Unable to load Notifications. Please try again.");
   }
 }
-async function loadNotis(){
-  const snap = await db.collection("notifications").orderBy("createdAt","desc").limit(20).get().catch(()=>null);
-  const list = document.getElementById("notiList");
-  if(!snap || snap.empty){ list.innerHTML="<p style='text-align:center;color:#64748B'>No Notification Sent Yet</p>"; return; }
-  let html="";
-  snap.forEach(doc=>{
-    const d = doc.data();
-    const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "";
-    const badge = d.target==="all" ? "badge-all All Users" : d.target==="active" ? "badge-active Active Users" : d.target==="blocked" ? "badge-blocked Blocked Users" : "badge-one One User";
-    html += `<div class="noti-card"><b>${d.title||"Notification"}</b><small>${dt} - <span class="badge ${badge.split(" ")[0]}">${badge.split(" ").slice(1).join(" ")}</span> - Type: ${d.type||"info"}</small><p>${d.message||""}</p><button class="btn-red" onclick="deleteNoti('${doc.id}')">Delete</button></div>`;
+
+async function loadStats() {
+  try {
+    const [usersSnapshot, campaignsSnapshot] = await Promise.all([
+      db.collection("users").get(),
+      db.collection("notificationCampaigns").get()
+    ]);
+
+    $("totalUsers").textContent = usersSnapshot.size;
+    $("totalNoti").textContent = campaignsSnapshot.size;
+
+    let todayCount = 0;
+
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    campaignsSnapshot.forEach((doc) => {
+      const data = doc.data();
+
+      if (
+        data.createdAt &&
+        typeof data.createdAt.toDate === "function" &&
+        data.createdAt.toDate() >= now
+      ) {
+        todayCount++;
+      }
+    });
+
+    $("todayNoti").textContent = todayCount;
+
+  } catch (error) {
+    console.error("Notification statistics failed:", error);
+  }
+}
+
+async function loadNotis() {
+  const list = $("notiList");
+
+  list.replaceChildren(
+    makeElement("p", "", "Loading...")
+  );
+
+  try {
+    const snapshot = await db.collection("notificationCampaigns")
+      .orderBy("createdAt", "desc")
+      .limit(30)
+      .get();
+
+    list.replaceChildren();
+
+    if (snapshot.empty) {
+      list.appendChild(
+        makeElement("p", "", "No Notification Sent Yet")
+      );
+      return;
+    }
+
+    snapshot.forEach((doc) => {
+      list.appendChild(createNotificationCard(doc.id, doc.data()));
+    });
+
+  } catch (error) {
+    console.error("Loading notification history failed:", error);
+
+    list.replaceChildren(
+      makeElement("p", "", "Unable to load notification history.")
+    );
+  }
+}
+
+function createNotificationCard(id, data) {
+  const card = makeElement("div", "noti-card");
+
+  const title = makeElement(
+    "b",
+    "",
+    data.title || "Notification"
+  );
+
+  let dateText = "";
+
+  if (
+    data.createdAt &&
+    typeof data.createdAt.toDate === "function"
+  ) {
+    dateText = data.createdAt.toDate().toLocaleString();
+  }
+
+  const targetNames = {
+    all: "All Users",
+    active: "Active Users",
+    blocked: "Blocked Users",
+    one: "One User"
+  };
+
+  const badgeClasses = {
+    all: "badge-all",
+    active: "badge-active",
+    blocked: "badge-blocked",
+    one: "badge-one"
+  };
+
+  const target = data.target || "all";
+
+  const meta = makeElement("small");
+
+  meta.appendChild(
+    document.createTextNode(dateText + " - ")
+  );
+
+  const badge = makeElement(
+    "span",
+    "badge " + (badgeClasses[target] || "badge-all"),
+    targetNames[target] || "All Users"
+  );
+
+  meta.appendChild(badge);
+
+  meta.appendChild(
+    document.createTextNode(" - Type: " + (data.type || "info"))
+  );
+
+  const message = makeElement(
+    "p",
+    "",
+    data.message || ""
+  );
+
+  const recipientCount = makeElement(
+    "small",
+    "",
+    "Recipients: " + (Number(data.recipientCount) || 0) +
+    " | Status: " + (data.status || "unknown")
+  );
+
+  const deleteButton = makeElement(
+    "button",
+    "btn-red",
+    "Delete"
+  );
+
+  deleteButton.type = "button";
+
+  deleteButton.addEventListener("click", () => {
+    deleteNoti(id);
   });
-  list.innerHTML = html;
+
+  card.append(
+    title,
+    meta,
+    message,
+    recipientCount,
+    deleteButton
+  );
+
+  return card;
 }
-async function sendNoti(){
-  const title = document.getElementById("notiTitle").value.trim();
-  const msg = document.getElementById("notiMsg").value.trim();
-  const type = document.getElementById("notiType").value;
-  const oneEmail = document.getElementById("oneEmail").value.trim();
-  if(!title || !msg){ alert("Please Enter Title and Message"); return; }
-  if(selectedTarget==="one" && !oneEmail){ alert("Please Enter User Email"); return; }
-  if(!confirm("Do you want to send this notification?")) return;
-  await db.collection("notifications").add({
-    title: title, message: msg, type: type, target: selectedTarget, oneEmail: oneEmail || "",
-    createdAt: firebase.firestore.FieldValue.serverTimestamp(), read: false
-  });
-  document.getElementById("notiTitle").value=""; document.getElementById("notiMsg").value="";
-  alert("Notification Sent Successfully!");
-  loadStats(); loadNotis();
+
+async function sendNoti() {
+  if (!currentAdmin) {
+    alert("Admin verification required.");
+    return;
+  }
+
+  const title = $("notiTitle").value.trim();
+  const message = $("notiMsg").value.trim();
+  const type = $("notiType").value;
+  const oneEmail = $("oneEmail").value.trim().toLowerCase();
+
+  if (!title || !message) {
+    alert("Please Enter Title and Message");
+    return;
+  }
+
+  if (title.length > 120 || message.length > 5000) {
+    alert("Title or Message is too long.");
+    return;
+  }
+
+  if (selectedTarget === "one" && !oneEmail) {
+    alert("Please Enter User Email");
+    return;
+  }
+
+  if (
+    selectedTarget === "one" &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(oneEmail)
+  ) {
+    alert("Please enter a valid email address.");
+    return;
+  }
+
+  const allowedTypes = [
+    "info",
+    "warning",
+    "offer",
+    "maintenance"
+  ];
+
+  if (!allowedTypes.includes(type)) {
+    alert("Invalid notification type.");
+    return;
+  }
+
+  if (!confirm("Do you want to send this notification?")) {
+    return;
+  }
+
+  const button = $("sendButton");
+  button.disabled = true;
+  button.textContent = "Sending...";
+
+  let campaignRef = null;
+  let deliveredCount = 0;
+
+  try {
+    const usersSnapshot = await db.collection("users").get();
+
+    const recipients = [];
+
+    usersSnapshot.forEach((doc) => {
+      const user = doc.data();
+
+      if (selectedTarget === "active" && user.isBlocked === true) {
+        return;
+      }
+
+      if (selectedTarget === "blocked" && user.isBlocked !== true) {
+        return;
+      }
+
+      if (
+        selectedTarget === "one" &&
+        String(user.email || "").trim().toLowerCase() !== oneEmail
+      ) {
+        return;
+      }
+
+      recipients.push({
+        uid: doc.id,
+        email: user.email || ""
+      });
+    });
+
+    if (recipients.length === 0) {
+      alert("No matching users found. Notification was not sent.");
+      return;
+    }
+
+    campaignRef = db.collection("notificationCampaigns").doc();
+
+    await campaignRef.set({
+      title,
+      message,
+      type,
+      target: selectedTarget,
+      oneEmail: selectedTarget === "one" ? oneEmail : "",
+      recipientCount: recipients.length,
+      deliveredCount: 0,
+      status: "processing",
+      createdBy: currentAdmin.uid,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Firestore batch limit is 500 writes.
+    // 450 keeps a safe margin for each batch.
+    for (let start = 0; start < recipients.length; start += 450) {
+      const batch = db.batch();
+      const chunk = recipients.slice(start, start + 450);
+
+      chunk.forEach((recipient) => {
+        const notificationRef = db.collection("notifications").doc();
+
+        batch.set(notificationRef, {
+          userId: recipient.uid,
+          campaignId: campaignRef.id,
+          title,
+          message,
+          type,
+          target: selectedTarget,
+          read: false,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      });
+
+      await batch.commit();
+
+      deliveredCount += chunk.length;
+
+      await campaignRef.update({
+        deliveredCount
+      });
+    }
+
+    await campaignRef.update({
+      status: "sent",
+      completedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    $("notiTitle").value = "";
+    $("notiMsg").value = "";
+    $("oneEmail").value = "";
+
+    alert(
+      "Notification Sent Successfully! Recipients: " +
+      deliveredCount
+    );
+
+    await Promise.all([
+      loadStats(),
+      loadNotis()
+    ]);
+
+  } catch (error) {
+    console.error("Sending notification failed:", error);
+
+    if (campaignRef) {
+      await campaignRef.update({
+        status: deliveredCount > 0 ? "partial" : "failed",
+        deliveredCount,
+        errorMessage: "Delivery did not complete."
+      }).catch((updateError) => {
+        console.error("Campaign status update failed:", updateError);
+      });
+    }
+
+    alert(
+      deliveredCount > 0
+        ? "Some notifications were delivered (" + deliveredCount +
+          "). The campaign is marked partial. Please check history."
+        : "Notification could not be sent. Please check permissions and try again."
+    );
+
+    await Promise.all([
+      loadStats(),
+      loadNotis()
+    ]);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Send Notification";
+  }
 }
-async function deleteNoti(id){
-  if(!confirm("Do you want to delete this notification?")) return;
-  await db.collection("notifications").doc(id).delete();
-  loadStats(); loadNotis();
+
+async function deleteNoti(campaignId) {
+  if (!currentAdmin) {
+    alert("Admin verification required.");
+    return;
+  }
+
+  if (!confirm(
+    "Delete this campaign and all its delivered user notifications?"
+  )) {
+    return;
+  }
+
+  try {
+    const campaignRef = db.collection("notificationCampaigns")
+      .doc(campaignId);
+
+    const notificationsSnapshot = await db.collection("notifications")
+      .where("campaignId", "==", campaignId)
+      .get();
+
+    const documents = notificationsSnapshot.docs;
+
+    // Delete in batches to stay below Firestore's write limit.
+    for (let start = 0; start < documents.length; start += 450) {
+      const batch = db.batch();
+      const chunk = documents.slice(start, start + 450);
+
+      chunk.forEach((doc) => {
+        batch.delete(doc.ref);
+      });
+
+      await batch.commit();
+    }
+
+    await campaignRef.delete();
+
+    alert("Notification Campaign Deleted Successfully!");
+
+    await Promise.all([
+      loadStats(),
+      loadNotis()
+    ]);
+
+  } catch (error) {
+    console.error("Deleting notification campaign failed:", error);
+    alert("Campaign could not be deleted. Please try again.");
+  }
 }
+
+$("sendButton").addEventListener("click", sendNoti);
+
+initializePage();
 </script>
+
 </body>
-  </html>
+</html>

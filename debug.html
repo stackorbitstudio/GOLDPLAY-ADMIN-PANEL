@@ -1,58 +1,188 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DEBUG</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldPlay - Admin Security Check</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:20px;
+  min-height:100vh;
+  background:#111;
+  color:#fff;
+  font-family:Arial,sans-serif;
+}
+.container{max-width:650px;margin:30px auto}
+h2{margin-bottom:15px}
+#out{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  background:#222;
+  padding:15px;
+  border-radius:10px;
+  line-height:1.6;
+  min-height:130px;
+}
+button{
+  padding:12px 20px;
+  font-size:15px;
+  font-weight:bold;
+  border:0;
+  border-radius:8px;
+  cursor:pointer;
+  margin:8px 8px 0 0;
+}
+.login{background:#FF8C00;color:#fff}
+.logout{background:#475569;color:#fff}
+</style>
 </head>
-<body style="font-family:sans-serif;padding:20px;background:#111;color:#fff">
-<h2>DEBUG PAGE</h2>
-<p id="out" style="white-space:pre-wrap;background:#222;padding:15px;border-radius:10px">Loading...</p>
-<button onclick="loginWithGoogle()" style="padding:12px 20px;font-size:16px">Login with Google</button>
-<button onclick="logout()" style="padding:12px 20px;font-size:16px;margin-left:10px">Logout</button>
+<body>
+
+<div class="container">
+  <h2>GOLDPLAY - ADMIN SECURITY CHECK</h2>
+
+  <p id="out">Checking authentication...</p>
+
+  <button class="login" id="loginButton" onclick="loginWithGoogle()">
+    Login with Google
+  </button>
+
+  <button class="logout" id="logoutButton" onclick="logout()">
+    Logout
+  </button>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
-<script>
-function log(t){ document.getElementById('out').innerText = t; console.log(t); }
 
-async function loginWithGoogle(){
-  log('Opening Google...');
-  const p = new firebase.auth.GoogleAuthProvider();
-  p.setCustomParameters({prompt:'select_account'});
-  await auth.signInWithRedirect(p);
+<script>
+"use strict";
+
+const output = document.getElementById("out");
+const loginButton = document.getElementById("loginButton");
+const logoutButton = document.getElementById("logoutButton");
+
+let checking = false;
+
+function log(message){
+  output.textContent = message;
 }
 
-async function logout(){ await auth.signOut(); log('Logged Out'); }
+function setButtons(loginDisabled, logoutDisabled){
+  loginButton.disabled = loginDisabled;
+  logoutButton.disabled = logoutDisabled;
+}
 
-auth.getRedirectResult().then(async (r)=>{
-  log('getRedirectResult: ' + JSON.stringify(r ? {hasUser: !!r.user, email: r.user ? r.user.email : null} : null));
-}).catch(e=>{ log('Redirect Error: ' + e.message); });
-
-auth.onAuthStateChanged(async (user)=>{
-  if(!user){ log('NO USER - Logged Out hai'); return; }
-  let txt = 'USER MIL GAYA!\n';
-  txt += 'Email: ' + user.email + '\n';
-  txt += 'UID: ' + user.uid + '\n';
-  txt += 'Allowed Email: ' + ALLOWED_ADMIN_EMAIL + '\n';
-  txt += 'Email Match: ' + (user.email.toLowerCase() === ALLOWED_ADMIN_EMAIL.toLowerCase()) + '\n\n';
-  txt += 'Firestore check kar raha hun...\n';
-  log(txt);
+async function loginWithGoogle(){
   try{
-    const doc = await db.collection('users').doc(user.uid).get();
-    txt += 'Doc Exists: ' + doc.exists + '\n';
-    if(doc.exists){
-      txt += 'Data: ' + JSON.stringify(doc.data(), null, 2) + '\n';
-    } else {
-      txt += 'DOC NAHI HAI! Isi wajah se Dashboard wapis bhej raha hai.\n';
-    }
-  }catch(e){
-    txt += 'FIRESTORE ERROR: ' + e.message + '\n';
-    txt += 'Iska matlab Firestore Rules ne rok diya hai.\n';
+    setButtons(true,true);
+    log("Opening secure Google login...");
+
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({
+      prompt:"select_account"
+    });
+
+    await auth.signInWithRedirect(provider);
+
+  }catch(error){
+    console.error("Google login error:",error);
+    log("Google login failed. Please try again.");
+    setButtons(false,false);
   }
-  log(txt);
+}
+
+async function logout(){
+  try{
+    setButtons(true,true);
+    await auth.signOut();
+    log("Successfully logged out.");
+    setButtons(false,false);
+  }catch(error){
+    console.error("Logout error:",error);
+    log("Logout failed. Please try again.");
+    setButtons(false,false);
+  }
+}
+
+async function verifyDebugAccess(user){
+  if(typeof verifyAdminUser !== "function"){
+    throw new Error("Admin verification function is unavailable.");
+  }
+
+  await verifyAdminUser(user);
+
+  const userDoc = await db.collection("users").doc(user.uid).get();
+
+  if(!userDoc.exists){
+    throw new Error("Admin profile does not exist.");
+  }
+
+  const data = userDoc.data() || {};
+
+  if(data.isAdmin !== true && data.role !== "admin"){
+    throw new Error("Admin permission not found.");
+  }
+
+  return true;
+}
+
+auth.getRedirectResult().catch(error=>{
+  console.error("Google redirect error:",error);
+  log("Google login error. Please try again.");
+});
+
+auth.onAuthStateChanged(async user=>{
+  if(checking) return;
+
+  if(!user){
+    log("Not logged in.\nOnly the authorized admin Gmail can access this page.");
+    setButtons(false,true);
+    return;
+  }
+
+  checking = true;
+  setButtons(true,true);
+  log("Checking authorized Gmail and admin permissions...");
+
+  try{
+    await verifyDebugAccess(user);
+
+    log(
+      "ADMIN ACCESS VERIFIED\n\n" +
+      "Authentication: Successful\n" +
+      "Authorized Gmail: Matched\n" +
+      "Firestore Admin Permission: Verified\n" +
+      "Admin UID: " + user.uid + "\n\n" +
+      "Sensitive account information is hidden."
+    );
+
+  }catch(error){
+    console.error("Admin verification failed:",error);
+
+    log(
+      "ACCESS DENIED\n\n" +
+      "This account does not have verified admin access.\n" +
+      "Please use the authorized admin Gmail."
+    );
+
+    try{
+      await auth.signOut();
+    }catch(signOutError){
+      console.error("Unauthorized sign-out failed:",signOutError);
+    }
+
+  }finally{
+    checking = false;
+    setButtons(false,false);
+  }
 });
 </script>
+
 </body>
-  </html>
+</html>

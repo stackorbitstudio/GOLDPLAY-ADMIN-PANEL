@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,6 +37,7 @@ body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">🏠 Home</a></div>
+
 <div class="wrap">
 <div class="page-title">Wallet Management</div>
 <p class="page-sub">Coins & Balance Control - GoldPlay Business Control Panel</p>
@@ -46,11 +48,16 @@ body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
 <div class="stat"><div class="num c-orange" id="totalBalance">0</div><div class="txt">Total Balance</div></div>
 </div>
 
-<div class="search-box"><input id="searchInput" placeholder="Search by Name / Email..." oninput="filterUsers()"><button class="btn-orange" onclick="loadWallets()">Search</button></div>
+<div class="search-box">
+<input id="searchInput" placeholder="Search by Name / Email...">
+<button class="btn-orange" id="searchBtn">Search</button>
+</div>
 
 <div class="card">
 <h3>All Wallets (<span id="walletCount">0</span>)</h3>
-<div id="walletList"><p style="text-align:center;color:#64748B;font-size:13px">Loading wallets...</p></div>
+<div id="walletList">
+<p style="text-align:center;color:#64748B;font-size:13px">Loading wallets...</p>
+</div>
 </div>
 </div>
 
@@ -58,70 +65,416 @@ body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
 <script>
 let allUsers = [];
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadWallets(); });
+let adminReady = false;
 
-async function loadWallets(){
-  const snap = await db.collection("users").get();
-  allUsers = []; let totalCoins=0, totalBal=0;
-  snap.forEach(doc=>{ const d={id:doc.id, ...doc.data()}; allUsers.push(d); totalCoins += (d.coins||0); totalBal += (d.balance||0); });
-  document.getElementById("totalUsers").innerText = allUsers.length;
-  document.getElementById("totalCoins").innerText = totalCoins;
-  document.getElementById("totalBalance").innerText = totalBal.toFixed(2);
-  renderWallets(allUsers);
+const walletList = document.getElementById("walletList");
+
+function showWalletMessage(message, color = "#64748B") {
+  walletList.textContent = "";
+
+  const p = document.createElement("p");
+  p.style.textAlign = "center";
+  p.style.color = color;
+  p.textContent = message;
+
+  walletList.appendChild(p);
 }
-function renderWallets(arr){
-  document.getElementById("walletCount").innerText = arr.length;
-  const list = document.getElementById("walletList");
-  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>Koi wallet nahi</p>"; return; }
-  let html="";
-  arr.forEach(u=>{
-    const blocked = u.isBlocked===true;
-    html += `<div class="user-card">
-    <div class="user-top"><div><b>${u.name||"User"}</b><small>${u.email||""} ${blocked?'• ⛔ BLOCKED':''}</small></div>
-    <div class="coins">🪙 ${u.coins||0} Coins<br>💰 ${u.balance||0} Balance</div></div>
-    <div class="actions">
-      <button class="btn-green" onclick="addCoins('${u.id}', ${u.coins||0})">+ Add Coins</button>
-      <button class="btn-red" onclick="removeCoins('${u.id}', ${u.coins||0})">- Remove Coins</button>
-      <button class="btn-orange" onclick="setBalance('${u.id}', ${u.balance||0})">Set Balance</button>
-      <button class="btn-grey" onclick="viewHistory('${u.id}')">History</button>
-    </div></div>`;
+
+function requireWalletAdmin() {
+  if (!adminReady) {
+    alert("Admin verification is not complete. Please wait or login again.");
+    return false;
+  }
+
+  return true;
+}
+
+function validAmount(value) {
+  const amount = Number(value);
+  return Number.isSafeInteger(amount) && amount >= 0;
+}
+
+async function initializeWalletPage() {
+  try {
+    const authorized = await checkAdmin();
+
+    if (!authorized) return;
+
+    adminReady = true;
+    await loadWallets();
+
+  } catch (error) {
+    console.error("Wallet page authorization failed:", error);
+    showWalletMessage("Authorization Error: " + error.message, "#DC2626");
+  }
+}
+
+async function loadWallets() {
+  if (!requireWalletAdmin()) return;
+
+  try {
+    showWalletMessage("Loading wallets...");
+
+    const snapshot = await db.collection("users").get();
+
+    allUsers = [];
+
+    let totalCoins = 0;
+    let totalBalance = 0;
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+
+      const user = {
+        id: doc.id,
+        ...data
+      };
+
+      allUsers.push(user);
+
+      const coins = Number(data.coins);
+      const balance = Number(data.balance);
+
+      if (Number.isFinite(coins)) totalCoins += coins;
+      if (Number.isFinite(balance)) totalBalance += balance;
+    });
+
+    document.getElementById("totalUsers").textContent =
+      allUsers.length;
+
+    document.getElementById("totalCoins").textContent =
+      totalCoins;
+
+    document.getElementById("totalBalance").textContent =
+      totalBalance.toFixed(2);
+
+    filterUsers();
+
+  } catch (error) {
+    console.error("Wallet loading failed:", error);
+    showWalletMessage("Error loading wallets: " + error.message, "#DC2626");
+  }
+}
+
+function createActionButton(text, className, handler) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = text;
+  button.addEventListener("click", handler);
+  return button;
+}
+
+function renderWallets(users) {
+  document.getElementById("walletCount").textContent = users.length;
+  walletList.textContent = "";
+
+  if (users.length === 0) {
+    showWalletMessage("Koi wallet nahi");
+    return;
+  }
+
+  users.forEach((user) => {
+    const card = document.createElement("div");
+    card.className = "user-card";
+
+    const top = document.createElement("div");
+    top.className = "user-top";
+
+    const userInfo = document.createElement("div");
+
+    const name = document.createElement("b");
+    name.textContent = user.name || "User";
+
+    const email = document.createElement("small");
+    email.textContent =
+      (user.email || "") +
+      (user.isBlocked === true ? " • ⛔ BLOCKED" : "");
+
+    userInfo.appendChild(name);
+    userInfo.appendChild(email);
+
+    const coinInfo = document.createElement("div");
+    coinInfo.className = "coins";
+
+    const coins = Number(user.coins);
+    const balance = Number(user.balance);
+
+    coinInfo.textContent =
+      "🪙 " + (Number.isFinite(coins) ? coins : 0) +
+      " Coins";
+
+    const balanceLine = document.createElement("br");
+    coinInfo.appendChild(balanceLine);
+
+    const balanceText = document.createElement("span");
+    balanceText.textContent =
+      "💰 " + (Number.isFinite(balance) ? balance : 0) +
+      " Balance";
+
+    coinInfo.appendChild(balanceText);
+
+    top.appendChild(userInfo);
+    top.appendChild(coinInfo);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    actions.appendChild(
+      createActionButton("+ Add Coins", "btn-green", () =>
+        addCoins(user.id)
+      )
+    );
+
+    actions.appendChild(
+      createActionButton("- Remove Coins", "btn-red", () =>
+        removeCoins(user.id)
+      )
+    );
+
+    actions.appendChild(
+      createActionButton("Set Balance", "btn-orange", () =>
+        setBalance(user.id, user.balance || 0)
+      )
+    );
+
+    actions.appendChild(
+      createActionButton("History", "btn-grey", () =>
+        viewHistory(user.id)
+      )
+    );
+
+    card.appendChild(top);
+    card.appendChild(actions);
+
+    walletList.appendChild(card);
   });
-  list.innerHTML = html;
 }
-function filterUsers(){
-  const q = document.getElementById("searchInput").value.toLowerCase().trim();
-  if(!q){ renderWallets(allUsers); return; }
-  renderWallets(allUsers.filter(u => (u.name||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q)));
+
+function filterUsers() {
+  const query = document.getElementById("searchInput").value
+    .toLowerCase()
+    .trim();
+
+  if (!query) {
+    renderWallets(allUsers);
+    return;
+  }
+
+  const filtered = allUsers.filter((user) =>
+    String(user.name || "").toLowerCase().includes(query) ||
+    String(user.email || "").toLowerCase().includes(query)
+  );
+
+  renderWallets(filtered);
 }
-async function addCoins(id, oldCoins){
-  const v = prompt("Kitne Coins ADD karne hain?", "10"); if(v===null) return;
-  const n = parseInt(v); if(isNaN(n) || n<=0){ alert("Sahi number likho"); return; }
-  await db.collection("users").doc(id).update({coins: firebase.firestore.FieldValue.increment(n)});
-  await db.collection("walletHistory").add({userId:id, type:"admin_add", coins:n, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-  loadWallets();
+
+async function updateWalletAndHistory(userId, operation, amount) {
+  if (!requireWalletAdmin()) return;
+
+  const userRef = db.collection("users").doc(userId);
+  const historyRef = db.collection("walletHistory").doc();
+
+  await db.runTransaction(async (transaction) => {
+    const userSnapshot = await transaction.get(userRef);
+
+    if (!userSnapshot.exists) {
+      throw new Error("User wallet does not exist.");
+    }
+
+    const userData = userSnapshot.data();
+    const currentCoins = Number(userData.coins || 0);
+
+    if (!Number.isSafeInteger(currentCoins) || currentCoins < 0) {
+      throw new Error("Existing coin balance is invalid.");
+    }
+
+    let newCoins = currentCoins;
+    let historyType = "";
+    let historyCoins = 0;
+
+    if (operation === "admin_add") {
+      newCoins = currentCoins + amount;
+      historyType = "admin_add";
+      historyCoins = amount;
+    } else if (operation === "admin_remove") {
+      if (currentCoins < amount) {
+        throw new Error("User ke paas itne coins available nahi hain.");
+      }
+
+      newCoins = currentCoins - amount;
+      historyType = "admin_remove";
+      historyCoins = -amount;
+    } else {
+      throw new Error("Invalid wallet operation.");
+    }
+
+    if (!Number.isSafeInteger(newCoins) || newCoins < 0) {
+      throw new Error("New coin balance is invalid.");
+    }
+
+    transaction.update(userRef, {
+      coins: newCoins
+    });
+
+    transaction.set(historyRef, {
+      userId,
+      type: historyType,
+      coins: historyCoins,
+      previousCoins: currentCoins,
+      newCoins,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  });
 }
-async function removeCoins(id, oldCoins){
-  const v = prompt("Kitne Coins REMOVE karne hain?", "10"); if(v===null) return;
-  const n = parseInt(v); if(isNaN(n) || n<=0){ alert("Sahi number likho"); return; }
-  await db.collection("users").doc(id).update({coins: firebase.firestore.FieldValue.increment(-n)});
-  await db.collection("walletHistory").add({userId:id, type:"admin_remove", coins:-n, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-  loadWallets();
+
+async function addCoins(id) {
+  if (!requireWalletAdmin()) return;
+
+  const value = prompt("Kitne Coins ADD karne hain?", "10");
+
+  if (value === null) return;
+
+  const amount = Number(value);
+
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    alert("Sahi positive whole number likho.");
+    return;
+  }
+
+  if (!confirm(amount + " Coins add karne hain?")) return;
+
+  try {
+    await updateWalletAndHistory(id, "admin_add", amount);
+    alert("Coins successfully added.");
+    await loadWallets();
+
+  } catch (error) {
+    console.error("Add coins failed:", error);
+    alert("Coins add nahi ho sakay: " + error.message);
+  }
 }
-async function setBalance(id, oldBal){
-  const v = prompt("Naya Balance likho:", oldBal); if(v===null) return;
-  const n = parseFloat(v); if(isNaN(n)){ alert("Sahi number likho"); return; }
-  await db.collection("users").doc(id).update({balance: n});
-  loadWallets();
+
+async function removeCoins(id) {
+  if (!requireWalletAdmin()) return;
+
+  const value = prompt("Kitne Coins REMOVE karne hain?", "10");
+
+  if (value === null) return;
+
+  const amount = Number(value);
+
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    alert("Sahi positive whole number likho.");
+    return;
+  }
+
+  if (!confirm(amount + " Coins remove karne hain?")) return;
+
+  try {
+    await updateWalletAndHistory(id, "admin_remove", amount);
+    alert("Coins successfully removed.");
+    await loadWallets();
+
+  } catch (error) {
+    console.error("Remove coins failed:", error);
+    alert("Coins remove nahi ho sakay: " + error.message);
+  }
 }
-async function viewHistory(id){
-  const snap = await db.collection("walletHistory").where("userId","==",id).orderBy("createdAt","desc").limit(10).get();
-  if(snap.empty){ alert("Is User ki koi History nahi hai"); return; }
-  let txt="Wallet History:\n";
-  snap.forEach(doc=>{ const d=doc.data(); txt += `${d.type} : ${d.coins} Coins\n`; });
-  alert(txt);
+
+async function setBalance(id, oldBalance) {
+  if (!requireWalletAdmin()) return;
+
+  const value = prompt("Naya Balance likho:", oldBalance);
+
+  if (value === null) return;
+
+  const newBalance = Number(value);
+
+  if (!Number.isFinite(newBalance) || newBalance < 0) {
+    alert("Valid non-negative balance likho.");
+    return;
+  }
+
+  if (!confirm("Balance " + newBalance + " set karna hai?")) return;
+
+  try {
+    const userRef = db.collection("users").doc(id);
+    const historyRef = db.collection("walletHistory").doc();
+
+    await db.runTransaction(async (transaction) => {
+      const userSnapshot = await transaction.get(userRef);
+
+      if (!userSnapshot.exists) {
+        throw new Error("User wallet does not exist.");
+      }
+
+      const oldValue = Number(userSnapshot.data().balance || 0);
+
+      transaction.update(userRef, {
+        balance: newBalance
+      });
+
+      transaction.set(historyRef, {
+        userId: id,
+        type: "admin_set_balance",
+        previousBalance: oldValue,
+        newBalance,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+
+    alert("Balance successfully updated.");
+    await loadWallets();
+
+  } catch (error) {
+    console.error("Set balance failed:", error);
+    alert("Balance update nahi ho saka: " + error.message);
+  }
 }
+
+async function viewHistory(id) {
+  if (!requireWalletAdmin()) return;
+
+  try {
+    const snapshot = await db.collection("walletHistory")
+      .where("userId", "==", id)
+      .orderBy("createdAt", "desc")
+      .limit(10)
+      .get();
+
+    if (snapshot.empty) {
+      alert("Is User ki koi History nahi hai");
+      return;
+    }
+
+    let message = "Wallet History:\n";
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+
+      message +=
+        (data.type || "transaction") +
+        " : " +
+        (data.coins !== undefined ? data.coins + " Coins" : "Balance update") +
+        "\n";
+    });
+
+    alert(message);
+
+  } catch (error) {
+    console.error("Wallet history loading failed:", error);
+    alert("History load nahi ho saki: " + error.message);
+  }
+}
+
+document.getElementById("searchInput").addEventListener("input", filterUsers);
+document.getElementById("searchBtn").addEventListener("click", loadWallets);
+
+initializeWalletPage();
 </script>
 </body>
 </html>

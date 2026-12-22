@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -47,150 +48,591 @@ textarea{resize:vertical;min-height:70px}
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">Home</a></div>
+
 <div class="wrap">
 <div class="page-title">User Management</div>
 <p class="page-sub">Complete Profile, Status & Email Control</p>
 
-<div class="search-box"><input id="searchInput" placeholder="Search by Name / Email / IP..." oninput="filterUsers()"><button class="btn-orange" onclick="loadUsers()">Search</button></div>
+<div class="search-box">
+<input id="searchInput" placeholder="Search by Name / Email / IP...">
+<button class="btn-orange" id="searchBtn">Search</button>
+</div>
 
 <div class="card">
 <h3>Email Template & Sender</h3>
 <label>Sender Gmail</label>
 <input id="senderEmail" value="stackorbit.studio@gmail.com">
+
 <label>Template Name</label>
 <input id="templateName" placeholder="Example: Welcome Offer">
+
 <label>Template Message - Use {name} for User Name</label>
 <textarea id="templateMsg">Hello {name}, You have received 50 Coins Bonus from GoldPlay...</textarea>
+
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-<button class="btn-orange" style="width:auto;padding:8px 12px" onclick="addTemplate()">+ Add Template</button>
-<button class="btn-green" onclick="updateTemplate()">Update Template</button>
-<button class="btn-grey" onclick="updateSender()">Update Sender Gmail</button>
+<button class="btn-orange" style="width:auto;padding:8px 12px" id="addTemplateBtn">+ Add Template</button>
+<button class="btn-green" id="updateTemplateBtn">Update Template</button>
+<button class="btn-grey" id="updateSenderBtn">Update Sender Gmail</button>
 </div>
+
 <label>Select Template</label>
-<select id="templateSelect"><option value="">-- Select Template --</option></select>
-<p style="font-size:11px;color:#64748B;line-height:1.5;margin:8px 0 0">Note: To send real Email, Firebase Trigger Email Extension or EmailJS will be required. Templates will be saved here. On Send, Email will be added to Queue.</p>
+<select id="templateSelect">
+<option value="">-- Select Template --</option>
+</select>
+
+<p style="font-size:11px;color:#64748B;line-height:1.5;margin:8px 0 0">
+Note: To send real Email, Firebase Trigger Email Extension or EmailJS will be required. Templates will be saved here. On Send, Email will be added to Queue.
+</p>
 </div>
 
 <div class="card">
 <h3>All Users (<span id="userCount">0</span>)</h3>
-<div id="userList"><p style="text-align:center;color:#64748B;font-size:12px">Loading users...</p></div>
+<div id="userList">
+<p style="text-align:center;color:#64748B;font-size:12px">Loading users...</p>
+</div>
 </div>
 </div>
 
-<div id="profileModal" class="modal"><div class="modal-box">
+<div id="profileModal" class="modal">
+<div class="modal-box">
 <h3>Full Profile</h3>
 <div id="profileContent"></div>
-<button class="btn-grey" style="width:100%;margin-top:10px;padding:10px" onclick="closeProfile()">Close</button>
-</div></div>
+<button class="btn-grey" style="width:100%;margin-top:10px;padding:10px" id="closeProfileBtn">Close</button>
+</div>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
 <script>
 let allUsers = [];
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadUsers(); loadTemplates(); });
+let adminReady = false;
 
-async function loadUsers(){
-  const snap = await db.collection("users").get();
-  allUsers = []; snap.forEach(doc=>{ allUsers.push({id:doc.id, ...doc.data()}); });
-  renderUsers(allUsers);
+const userList = document.getElementById("userList");
+const profileModal = document.getElementById("profileModal");
+const profileContent = document.getElementById("profileContent");
+
+function showMessage(container, message, color = "#64748B") {
+  container.textContent = "";
+
+  const p = document.createElement("p");
+  p.style.textAlign = "center";
+  p.style.color = color;
+  p.textContent = message;
+
+  container.appendChild(p);
 }
-function renderUsers(arr){
-  document.getElementById("userCount").innerText = arr.length;
-  const list = document.getElementById("userList");
-  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>No Users Found</p>"; return; }
-  let html="";
-  arr.forEach(u=>{
-    const blocked = u.isBlocked === true;
-    const ip = u.ipAddress || u.ip || "Not Saved Yet";
-    const device = u.deviceName || u.device || "Not Saved Yet";
-    html += `<div class="user-card">
-    <div class="user-top"><div><b>${u.email||"-"}</b><small>${u.name||"No Name"} - Code: ${u.referralCode||u.myReferralCode||"-"}</small><span class="badge ${blocked?'badge-blocked':'badge-active'}">${blocked?'BLOCKED':'ACTIVE'}</span>${u.isAdmin===true?'<span class="badge badge-admin">ADMIN</span>':''}</div>
-    <div class="coins">${u.coins||0} Coins<br><small>${u.balance||0} Balance</small></div></div>
-    <div class="info">IP: ${ip} | Device: ${device} | Referrals: ${u.referralCount||0} | Referred By: ${u.referredBy||"-"}</div>
-    <div class="actions">
-    <button class="btn-orange" onclick="viewProfile('${u.id}')">View Full Profile</button>
-    <button class="${blocked?'btn-green':'btn-red'}" onclick="toggleBlock('${u.id}', ${blocked})">${blocked?'Unblock':'Block'}</button>
-    <button class="btn-orange" onclick="sendEmailTo('${u.email||""}','${u.name||"User"}')">Send Email</button>
-    <button class="btn-grey" onclick="editCoins('${u.id}', ${u.coins||0})">Edit Coins</button>
-    <button class="btn-red" onclick="deleteUser('${u.id}')">Delete</button>
-    </div></div>`;
+
+function safeValue(value, fallback = "Not Provided") {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
+  }
+
+  return String(value);
+}
+
+function makeBadge(text, className) {
+  const badge = document.createElement("span");
+  badge.className = "badge " + className;
+  badge.textContent = text;
+  return badge;
+}
+
+function makeButton(text, className, handler) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = text;
+  button.addEventListener("click", handler);
+  return button;
+}
+
+function requireAdminReady() {
+  if (!adminReady) {
+    alert("Admin verification is not complete. Please wait or login again.");
+    return false;
+  }
+
+  return true;
+}
+
+async function initializeUsersPage() {
+  try {
+    const authorized = await checkAdmin();
+
+    if (!authorized) {
+      return;
+    }
+
+    adminReady = true;
+
+    await Promise.all([
+      loadUsers(),
+      loadTemplates()
+    ]);
+
+  } catch (error) {
+    console.error("Users page initialization failed:", error);
+    showMessage(userList, "Page Load Error: " + error.message, "#EF4444");
+  }
+}
+
+async function loadUsers() {
+  if (!requireAdminReady()) return;
+
+  try {
+    showMessage(userList, "Loading users...");
+
+    const snapshot = await db.collection("users").get();
+
+    allUsers = [];
+
+    snapshot.forEach((doc) => {
+      allUsers.push({
+        id: doc.id,
+        ...doc.data()
+      });
+    });
+
+    filterUsers();
+
+  } catch (error) {
+    console.error("Unable to load users:", error);
+    showMessage(userList, "Error loading users: " + error.message, "#EF4444");
+  }
+}
+
+function renderUsers(users) {
+  document.getElementById("userCount").textContent = users.length;
+  userList.textContent = "";
+
+  if (users.length === 0) {
+    showMessage(userList, "No Users Found");
+    return;
+  }
+
+  users.forEach((user) => {
+    const blocked = user.isBlocked === true;
+
+    const card = document.createElement("div");
+    card.className = "user-card";
+
+    const top = document.createElement("div");
+    top.className = "user-top";
+
+    const details = document.createElement("div");
+
+    const email = document.createElement("b");
+    email.textContent = safeValue(user.email, "-");
+
+    const nameLine = document.createElement("small");
+    nameLine.textContent =
+      safeValue(user.name, "No Name") +
+      " - Code: " +
+      safeValue(user.referralCode || user.myReferralCode, "-");
+
+    details.appendChild(email);
+    details.appendChild(nameLine);
+
+    details.appendChild(
+      makeBadge(
+        blocked ? "BLOCKED" : "ACTIVE",
+        blocked ? "badge-blocked" : "badge-active"
+      )
+    );
+
+    if (user.isAdmin === true) {
+      details.appendChild(makeBadge("ADMIN", "badge-admin"));
+    }
+
+    const coinBox = document.createElement("div");
+    coinBox.className = "coins";
+
+    const coins = Number(user.coins);
+    const balance = Number(user.balance);
+
+    coinBox.appendChild(
+      document.createTextNode(
+        (Number.isFinite(coins) ? coins : 0) + " Coins"
+      )
+    );
+
+    const balanceLine = document.createElement("br");
+    coinBox.appendChild(balanceLine);
+
+    const balanceSmall = document.createElement("small");
+    balanceSmall.textContent =
+      (Number.isFinite(balance) ? balance : 0) + " Balance";
+
+    coinBox.appendChild(balanceSmall);
+
+    top.appendChild(details);
+    top.appendChild(coinBox);
+
+    const info = document.createElement("div");
+    info.className = "info";
+    info.textContent =
+      "IP: " + safeValue(user.ipAddress || user.ip, "Not Saved Yet") +
+      " | Device: " + safeValue(user.deviceName || user.device, "Not Saved Yet") +
+      " | Referrals: " + safeValue(user.referralCount, "0") +
+      " | Referred By: " + safeValue(user.referredBy, "-");
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    actions.appendChild(
+      makeButton("View Full Profile", "btn-orange", () => viewProfile(user.id))
+    );
+
+    actions.appendChild(
+      makeButton(
+        blocked ? "Unblock" : "Block",
+        blocked ? "btn-green" : "btn-red",
+        () => toggleBlock(user.id, blocked)
+      )
+    );
+
+    actions.appendChild(
+      makeButton("Send Email", "btn-orange", () =>
+        sendEmailTo(user.email || "", user.name || "User")
+      )
+    );
+
+    actions.appendChild(
+      makeButton("Edit Coins", "btn-grey", () =>
+        editCoins(user.id, user.coins || 0)
+      )
+    );
+
+    actions.appendChild(
+      makeButton("Delete", "btn-red", () => deleteUser(user.id))
+    );
+
+    card.appendChild(top);
+    card.appendChild(info);
+    card.appendChild(actions);
+
+    userList.appendChild(card);
   });
-  list.innerHTML = html;
 }
-function filterUsers(){
-  const q = document.getElementById("searchInput").value.toLowerCase().trim();
-  if(!q){ renderUsers(allUsers); return; }
-  renderUsers(allUsers.filter(u => (u.name||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q) || (u.ipAddress||u.ip||"").toLowerCase().includes(q)));
+
+function filterUsers() {
+  const query = document.getElementById("searchInput").value
+    .toLowerCase()
+    .trim();
+
+  if (!query) {
+    renderUsers(allUsers);
+    return;
+  }
+
+  const filtered = allUsers.filter((user) => {
+    const searchable = [
+      user.name,
+      user.email,
+      user.ipAddress,
+      user.ip,
+      user.deviceName,
+      user.device,
+      user.referralCode,
+      user.myReferralCode,
+      user.referredBy
+    ];
+
+    return searchable.some((value) =>
+      String(value || "").toLowerCase().includes(query)
+    );
+  });
+
+  renderUsers(filtered);
 }
-function val(v){ return (v===undefined || v===null || v==="") ? "Not Provided" : v; }
-function viewProfile(id){
-  const u = allUsers.find(x=>x.id===id); if(!u) return;
-  const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate().toLocaleString() : "Not Provided";
-  document.getElementById("profileContent").innerHTML = `
-  <div class="detail-row"><b>User ID</b><span>${u.id}</span></div>
-  <div class="detail-row"><b>Full Name</b><span>${val(u.name)}</span></div>
-  <div class="detail-row"><b>Email</b><span>${val(u.email)}</span></div>
-  <div class="detail-row"><b>Phone</b><span>${val(u.phone)}</span></div>
-  <div class="detail-row"><b>Coins</b><span>${u.coins||0}</span></div>
-  <div class="detail-row"><b>Balance</b><span>${u.balance||0}</span></div>
-  <div class="detail-row"><b>Status</b><span>${u.isBlocked===true?"BLOCKED":"ACTIVE"}</span></div>
-  <div class="detail-row"><b>Admin</b><span>${u.isAdmin===true?"YES":"NO"}</span></div>
-  <div class="detail-row"><b>Email Verified</b><span>${u.emailVerified===true?"YES":"NO"}</span></div>
-  <div class="detail-row"><b>My Referral Code</b><span>${val(u.referralCode||u.myReferralCode)}</span></div>
-  <div class="detail-row"><b>Referred By</b><span>${val(u.referredBy)}</span></div>
-  <div class="detail-row"><b>Referral Count</b><span>${u.referralCount||0}</span></div>
-  <div class="detail-row"><b>IP Address</b><span>${val(u.ipAddress||u.ip)} - Will be saved from Website Signup</span></div>
-  <div class="detail-row"><b>Device</b><span>${val(u.deviceName||u.device)} - Will be saved from Website Signup</span></div>
-  <div class="detail-row"><b>Payment Method</b><span>${val(u.paymentMethod)}</span></div>
-  <div class="detail-row"><b>Payment Account</b><span>${val(u.paymentAccount||u.accountNumber)}</span></div>
-  <div class="detail-row"><b>Created At</b><span>${created}</span></div>`;
-  document.getElementById("profileModal").style.display="block";
+
+function addDetailRow(label, value) {
+  const row = document.createElement("div");
+  row.className = "detail-row";
+
+  const key = document.createElement("b");
+  key.textContent = label;
+
+  const val = document.createElement("span");
+  val.textContent = safeValue(value);
+
+  row.appendChild(key);
+  row.appendChild(val);
+
+  profileContent.appendChild(row);
 }
-function closeProfile(){ document.getElementById("profileModal").style.display="none"; }
-async function toggleBlock(id, isBlocked){
-  if(!confirm(isBlocked ? "Unblock this user?" : "Block this user?")) return;
-  await db.collection("users").doc(id).update({isBlocked: !isBlocked});
-  loadUsers();
+
+function viewProfile(id) {
+  if (!requireAdminReady()) return;
+
+  const user = allUsers.find((item) => item.id === id);
+
+  if (!user) {
+    alert("User not found. Refresh the user list.");
+    return;
+  }
+
+  const createdAt =
+    user.createdAt && typeof user.createdAt.toDate === "function"
+      ? user.createdAt.toDate().toLocaleString()
+      : "Not Provided";
+
+  profileContent.textContent = "";
+
+  addDetailRow("User ID", user.id);
+  addDetailRow("Full Name", user.name);
+  addDetailRow("Email", user.email);
+  addDetailRow("Phone", user.phone);
+  addDetailRow("Coins", user.coins || 0);
+  addDetailRow("Balance", user.balance || 0);
+  addDetailRow("Status", user.isBlocked === true ? "BLOCKED" : "ACTIVE");
+  addDetailRow("Admin", user.isAdmin === true ? "YES" : "NO");
+  addDetailRow("Email Verified", user.emailVerified === true ? "YES" : "NO");
+  addDetailRow("My Referral Code", user.referralCode || user.myReferralCode);
+  addDetailRow("Referred By", user.referredBy);
+  addDetailRow("Referral Count", user.referralCount || 0);
+  addDetailRow("IP Address", user.ipAddress || user.ip);
+  addDetailRow("Device", user.deviceName || user.device);
+  addDetailRow("Payment Method", user.paymentMethod);
+  addDetailRow("Payment Account", user.paymentAccount || user.accountNumber);
+  addDetailRow("Created At", createdAt);
+
+  profileModal.style.display = "block";
 }
-async function editCoins(id, oldCoins){
-  const v = prompt("Enter New Coins:", oldCoins); if(v===null) return;
-  const n = parseInt(v); if(isNaN(n)){ alert("Please Enter Valid Number"); return; }
-  await db.collection("users").doc(id).update({coins: n});
-  loadUsers();
+
+function closeProfile() {
+  profileModal.style.display = "none";
 }
-async function deleteUser(id){
-  if(!confirm("Do you want to delete this user? This cannot be undone.")) return;
-  await db.collection("users").doc(id).delete();
-  loadUsers();
+
+async function toggleBlock(id, isBlocked) {
+  if (!requireAdminReady()) return;
+
+  if (!confirm(isBlocked ? "Unblock this user?" : "Block this user?")) {
+    return;
+  }
+
+  try {
+    await db.collection("users").doc(id).update({
+      isBlocked: !isBlocked
+    });
+
+    await loadUsers();
+
+  } catch (error) {
+    console.error("Block status update failed:", error);
+    alert("Unable to update user status: " + error.message);
+  }
 }
-async function loadTemplates(){
-  const snap = await db.collection("emailTemplates").get().catch(()=>null);
-  const sel = document.getElementById("templateSelect");
-  sel.innerHTML = '<option value="">-- Select Template --</option>';
-  if(snap) snap.forEach(doc=>{ const d=doc.data(); const o=document.createElement("option"); o.value=doc.id; o.text=d.name||"Template"; o.dataset.msg=d.message||""; sel.appendChild(o); });
-  sel.onchange = ()=>{ const o=sel.options[sel.selectedIndex]; if(o && o.dataset.msg){ document.getElementById("templateMsg").value=o.dataset.msg; document.getElementById("templateName").value=o.text; } };
+
+async function editCoins(id, oldCoins) {
+  if (!requireAdminReady()) return;
+
+  const input = prompt("Enter New Coins:", oldCoins);
+
+  if (input === null) return;
+
+  const newCoins = Number(input);
+
+  if (!Number.isSafeInteger(newCoins) || newCoins < 0) {
+    alert("Please enter a valid non-negative whole number.");
+    return;
+  }
+
+  if (!confirm("Set this user's coin balance to " + newCoins + "?")) {
+    return;
+  }
+
+  try {
+    await db.collection("users").doc(id).update({
+      coins: newCoins
+    });
+
+    await loadUsers();
+
+  } catch (error) {
+    console.error("Coin update failed:", error);
+    alert("Unable to update coins: " + error.message);
+  }
 }
-async function addTemplate(){
-  const name=document.getElementById("templateName").value.trim();
-  const msg=document.getElementById("templateMsg").value.trim();
-  if(!name||!msg){ alert("Please Enter Template Name and Message"); return; }
-  await db.collection("emailTemplates").add({name:name, message:msg, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-  alert("Template Added Successfully!"); loadTemplates();
+
+async function deleteUser(id) {
+  if (!requireAdminReady()) return;
+
+  const confirmed = confirm(
+    "Delete this user's Firestore profile document? This does NOT delete their Firebase Authentication account."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await db.collection("users").doc(id).delete();
+
+    await loadUsers();
+
+    alert(
+      "Firestore profile document deleted. The Firebase Authentication account still exists and must be handled separately."
+    );
+
+  } catch (error) {
+    console.error("User profile deletion failed:", error);
+    alert("Unable to delete user profile: " + error.message);
+  }
 }
-async function updateTemplate(){ alert("Select Template from dropdown, edit message and click Add Template to save as new."); }
-async function updateSender(){
-  const email=document.getElementById("senderEmail").value.trim();
-  await db.collection("settings").doc("email").set({senderEmail:email}, {merge:true});
-  alert("Sender Gmail Updated!");
+
+async function loadTemplates() {
+  if (!requireAdminReady()) return;
+
+  const select = document.getElementById("templateSelect");
+
+  try {
+    const snapshot = await db.collection("emailTemplates").get();
+
+    select.textContent = "";
+
+    const defaultOption = document.createElement("option");
+    defaultOption.value = "";
+    defaultOption.textContent = "-- Select Template --";
+    select.appendChild(defaultOption);
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      const option = document.createElement("option");
+
+      option.value = doc.id;
+      option.textContent = data.name || "Template";
+      option.dataset.msg = data.message || "";
+
+      select.appendChild(option);
+    });
+
+  } catch (error) {
+    console.error("Template loading failed:", error);
+    alert("Unable to load email templates: " + error.message);
+  }
 }
-async function sendEmailTo(email, name){
-  if(!email){ alert("User Email Not Found"); return; }
-  const msg = (document.getElementById("templateMsg").value || "Hello {name}, You have received Bonus from GoldPlay").replaceAll("{name}", name);
-  await db.collection("mailQueue").add({to: email, subject: document.getElementById("templateName").value || "GoldPlay Message", message: msg, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-  alert("Email Added To Queue For: " + email);
+
+async function addTemplate() {
+  if (!requireAdminReady()) return;
+
+  const name = document.getElementById("templateName").value.trim();
+  const message = document.getElementById("templateMsg").value.trim();
+
+  if (!name || !message) {
+    alert("Please Enter Template Name and Message");
+    return;
+  }
+
+  try {
+    await db.collection("emailTemplates").add({
+      name,
+      message,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    alert("Template Added Successfully!");
+
+    await loadTemplates();
+
+  } catch (error) {
+    console.error("Template save failed:", error);
+    alert("Unable to save template: " + error.message);
+  }
 }
+
+function updateTemplate() {
+  if (!requireAdminReady()) return;
+
+  alert(
+    "Select Template from dropdown, edit message and click Add Template to save as new."
+  );
+}
+
+async function updateSender() {
+  if (!requireAdminReady()) return;
+
+  const email = document.getElementById("senderEmail").value.trim();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    alert("Please enter a valid sender email address.");
+    return;
+  }
+
+  try {
+    await db.collection("settings").doc("email").set({
+      senderEmail: email
+    }, {
+      merge: true
+    });
+
+    alert("Sender Gmail Updated!");
+
+  } catch (error) {
+    console.error("Sender email update failed:", error);
+    alert("Unable to update sender email: " + error.message);
+  }
+}
+
+async function sendEmailTo(email, name) {
+  if (!requireAdminReady()) return;
+
+  if (!email) {
+    alert("User Email Not Found");
+    return;
+  }
+
+  const messageTemplate =
+    document.getElementById("templateMsg").value ||
+    "Hello {name}, You have received Bonus from GoldPlay";
+
+  const message = messageTemplate.replaceAll(
+    "{name}",
+    String(name || "User")
+  );
+
+  const subject =
+    document.getElementById("templateName").value.trim() ||
+    "GoldPlay Message";
+
+  if (!confirm("Add email to queue for " + email + "?")) {
+    return;
+  }
+
+  try {
+    await db.collection("mailQueue").add({
+      to: email,
+      subject,
+      message,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    alert("Email Added To Queue For: " + email);
+
+  } catch (error) {
+    console.error("Email queue operation failed:", error);
+    alert("Unable to add email to queue: " + error.message);
+  }
+}
+
+document.getElementById("searchInput").addEventListener("input", filterUsers);
+document.getElementById("searchBtn").addEventListener("click", loadUsers);
+document.getElementById("addTemplateBtn").addEventListener("click", addTemplate);
+document.getElementById("updateTemplateBtn").addEventListener("click", updateTemplate);
+document.getElementById("updateSenderBtn").addEventListener("click", updateSender);
+document.getElementById("closeProfileBtn").addEventListener("click", closeProfile);
+
+document.getElementById("templateSelect").addEventListener("change", (event) => {
+  const option = event.target.options[event.target.selectedIndex];
+
+  if (option && option.value) {
+    document.getElementById("templateMsg").value = option.dataset.msg || "";
+    document.getElementById("templateName").value = option.textContent || "";
+  }
+});
+
+initializeUsersPage();
 </script>
 </body>
-  </html>
+</html>

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,58 +21,335 @@ body{margin:0;background:#87CEEB;font-family:Arial,sans-serif;color:#0F172A}
 .card{background:#FFFFFF;border-radius:10px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .card h3{margin:0 0 10px;font-size:13px}
 .search-box{background:#FFFFFF;border-radius:10px;padding:12px;display:flex;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
-.search-box input{flex:1;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px}
+.search-box input{flex:1;padding:11px;border:1px solid #E2E8F0;border-radius:10px;outline:none;font-size:13px;min-width:0}
 .btn-orange{background:#FF8C00;color:#fff;border:none;padding:11px 16px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer}
 .hist-card{border-top:1px solid #F1F5F9;padding:10px 0}
 .hist-card:first-of-type{border-top:none}
 .hist-card b{font-size:13px}.hist-card small{font-size:11px;color:#64748B;display:block;margin-top:2px}
+.btn-orange:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:380px){.search-box{flex-wrap:wrap}.search-box input{width:100%;flex-basis:100%}}
 </style>
 </head>
+
 <body>
-<div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="tasks.html" class="btn-home">Back To Tasks</a></div>
+
+<div class="top">
+  <div class="logo">GOLD<span>PLAY</span></div>
+  <a href="tasks.html" class="btn-home">Back To Tasks</a>
+</div>
+
 <div class="wrap">
+
 <div class="page-title">Task History</div>
 <p class="page-sub">Who Completed Which Task And When</p>
+
 <div class="stats">
 <div class="stat"><div class="num c-blue" id="totalDone">0</div><div class="txt">Total Completed</div></div>
 <div class="stat"><div class="num c-green" id="todayDone">0</div><div class="txt">Today Completed</div></div>
 <div class="stat"><div class="num c-orange" id="totalCoinsGiven">0</div><div class="txt">Coins Given In Tasks</div></div>
 </div>
-<div class="search-box"><input id="searchInput" placeholder="Search by User Email / Task Title..." oninput="filterHistory()"><button class="btn-orange" onclick="loadHistory()">Search</button></div>
-<div class="card"><h3>All Task Completions</h3><div id="histList"><p style="text-align:center;color:#64748B;font-size:12px">Loading history...</p></div></div>
+
+<div class="search-box">
+<input id="searchInput" placeholder="Search by User Email / Task Title..." oninput="filterHistory()">
+<button class="btn-orange" id="searchButton" onclick="loadHistory()">Search</button>
 </div>
+
+<div class="card">
+<h3>All Task Completions</h3>
+
+<div id="histList">
+<p style="text-align:center;color:#64748B;font-size:12px">Loading history...</p>
+</div>
+
+<button
+  class="btn-orange"
+  id="loadMoreButton"
+  style="width:100%;margin-top:12px;display:none"
+  onclick="loadMoreHistory()"
+>
+Load More
+</button>
+
+</div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
 <script>
+"use strict";
+
+const PAGE_SIZE = 100;
+
 let allHist = [];
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadHistory(); });
-async function loadHistory(){
-  const snap = await db.collection("taskHistory").orderBy("createdAt","desc").limit(100).get().catch(()=>null);
-  allHist = []; if(snap) snap.forEach(doc=>{ allHist.push({id:doc.id, ...doc.data()}); });
-  let today=0, coins=0; const now=new Date(); now.setHours(0,0,0,0);
-  allHist.forEach(h=>{ coins += (h.reward||h.coins||0); if(h.createdAt && h.createdAt.toDate && h.createdAt.toDate() >= now) today++; });
-  document.getElementById("totalDone").innerText = allHist.length;
-  document.getElementById("todayDone").innerText = today;
-  document.getElementById("totalCoinsGiven").innerText = coins;
-  renderHist(allHist);
+let lastHistoryDocument = null;
+let hasMoreHistory = false;
+let historyLoading = false;
+let isAdminReady = false;
+
+const histList = document.getElementById("histList");
+const loadMoreButton = document.getElementById("loadMoreButton");
+
+function setText(id, value) {
+  const element = document.getElementById(id);
+  if (element) element.textContent = String(value);
 }
-function renderHist(arr){
-  const list = document.getElementById("histList");
-  if(arr.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>No Task Completed Yet</p>"; return; }
-  let html="";
-  arr.forEach(h=>{
-    const dt = h.createdAt && h.createdAt.toDate ? h.createdAt.toDate().toLocaleString() : "-";
-    html += `<div class="hist-card"><b>${h.taskTitle||h.title||"Task"}</b><small>${h.userEmail||h.email||""} - ${dt}</small><small style="color:#D97706;font-weight:900">Reward: ${h.reward||h.coins||0} Coins</small></div>`;
+
+function getReward(history) {
+  const value = Number(
+    history.reward !== undefined ? history.reward :
+    history.coins !== undefined ? history.coins : 0
+  );
+
+  return Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+function getHistoryDate(history) {
+  if (
+    history.createdAt &&
+    typeof history.createdAt.toDate === "function"
+  ) {
+    return history.createdAt.toDate();
+  }
+
+  return null;
+}
+
+function getUserEmail(history) {
+  return String(history.userEmail || history.email || "");
+}
+
+function getTaskTitle(history) {
+  return String(history.taskTitle || history.title || "Task");
+}
+
+function updateStats() {
+  let today = 0;
+  let coins = 0;
+
+  const now = new Date();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  );
+
+  allHist.forEach((history) => {
+    coins += getReward(history);
+
+    const date = getHistoryDate(history);
+
+    if (date && date >= startOfToday) {
+      today++;
+    }
   });
-  list.innerHTML = html;
+
+  setText("totalDone", allHist.length.toLocaleString());
+  setText("todayDone", today.toLocaleString());
+  setText("totalCoinsGiven", coins.toLocaleString());
 }
-function filterHistory(){
-  const q = document.getElementById("searchInput").value.toLowerCase().trim();
-  if(!q){ renderHist(allHist); return; }
-  renderHist(allHist.filter(h => (h.userEmail||h.email||"").toLowerCase().includes(q) || (h.taskTitle||h.title||"").toLowerCase().includes(q)));
+
+function renderHist(records) {
+  histList.replaceChildren();
+
+  if (records.length === 0) {
+    const message = document.createElement("p");
+    message.style.textAlign = "center";
+    message.style.color = "#64748B";
+    message.textContent = "No Task Completed Yet";
+    histList.appendChild(message);
+    return;
+  }
+
+  records.forEach((history) => {
+    const card = document.createElement("div");
+    card.className = "hist-card";
+
+    const title = document.createElement("b");
+    title.textContent = getTaskTitle(history);
+
+    const date = getHistoryDate(history);
+    const dateText = date ? date.toLocaleString() : "-";
+
+    const details = document.createElement("small");
+    details.textContent = getUserEmail(history) + " - " + dateText;
+
+    const reward = document.createElement("small");
+    reward.style.color = "#D97706";
+    reward.style.fontWeight = "900";
+    reward.textContent = "Reward: " + getReward(history).toLocaleString() + " Coins";
+
+    card.append(title, details, reward);
+    histList.appendChild(card);
+  });
 }
+
+function filterHistory() {
+  const query = document
+    .getElementById("searchInput")
+    .value
+    .toLowerCase()
+    .trim();
+
+  if (!query) {
+    renderHist(allHist);
+    loadMoreButton.style.display = hasMoreHistory ? "block" : "none";
+    return;
+  }
+
+  const filtered = allHist.filter((history) => {
+    const email = getUserEmail(history).toLowerCase();
+    const title = getTaskTitle(history).toLowerCase();
+
+    return email.includes(query) || title.includes(query);
+  });
+
+  renderHist(filtered);
+
+  // Search filters the records currently loaded.
+  loadMoreButton.style.display = hasMoreHistory ? "block" : "none";
+}
+
+function setLoading(loading) {
+  historyLoading = loading;
+
+  const searchButton = document.getElementById("searchButton");
+
+  searchButton.disabled = loading;
+  searchButton.textContent = loading ? "Loading..." : "Search";
+
+  loadMoreButton.disabled = loading;
+
+  if (loading) {
+    loadMoreButton.textContent = "Loading...";
+  } else {
+    loadMoreButton.textContent = "Load More";
+  }
+}
+
+async function loadHistory() {
+  if (!isAdminReady || historyLoading) return;
+
+  allHist = [];
+  lastHistoryDocument = null;
+  hasMoreHistory = false;
+
+  document.getElementById("searchInput").value = "";
+
+  histList.textContent = "Loading history...";
+  loadMoreButton.style.display = "none";
+
+  setLoading(true);
+
+  try {
+    const snapshot = await db.collection("taskHistory")
+      .orderBy("createdAt", "desc")
+      .limit(PAGE_SIZE)
+      .get();
+
+    snapshot.forEach((doc) => {
+      allHist.push({
+        id: doc.id,
+        ...doc.data()
+      });
+    });
+
+    if (!snapshot.empty) {
+      lastHistoryDocument = snapshot.docs[snapshot.docs.length - 1];
+    }
+
+    hasMoreHistory = snapshot.size === PAGE_SIZE;
+
+    updateStats();
+    renderHist(allHist);
+
+    loadMoreButton.style.display = hasMoreHistory ? "block" : "none";
+
+  } catch (error) {
+    console.error("Task history loading failed:", error);
+
+    histList.textContent =
+      "Unable to load task history. Check Firebase permissions and collection data.";
+
+    showError("Task history could not be loaded. Please try again.");
+
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function loadMoreHistory() {
+  if (
+    !isAdminReady ||
+    historyLoading ||
+    !lastHistoryDocument ||
+    !hasMoreHistory
+  ) {
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const snapshot = await db.collection("taskHistory")
+      .orderBy("createdAt", "desc")
+      .startAfter(lastHistoryDocument)
+      .limit(PAGE_SIZE)
+      .get();
+
+    snapshot.forEach((doc) => {
+      allHist.push({
+        id: doc.id,
+        ...doc.data()
+      });
+    });
+
+    if (!snapshot.empty) {
+      lastHistoryDocument = snapshot.docs[snapshot.docs.length - 1];
+    }
+
+    hasMoreHistory = snapshot.size === PAGE_SIZE;
+
+    updateStats();
+    filterHistory();
+
+    loadMoreButton.style.display = hasMoreHistory ? "block" : "none";
+
+  } catch (error) {
+    console.error("Loading more task history failed:", error);
+
+    showError("More task history could not be loaded.");
+
+  } finally {
+    setLoading(false);
+  }
+}
+
+function showError(message) {
+  alert(message);
+}
+
+async function initializeHistory() {
+  try {
+    const authorized = await checkAdmin();
+
+    if (!authorized) return;
+
+    isAdminReady = true;
+    await loadHistory();
+
+  } catch (error) {
+    console.error("Admin verification failed:", error);
+
+    showError("Admin verification failed. Please login again.");
+    location.href = "index.html";
+  }
+}
+
+initializeHistory();
 </script>
+
 </body>
-  </html>
+</html>

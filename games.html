@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,15 +31,17 @@ textarea{resize:vertical;min-height:60px}
 .game-card{border-top:1px solid #F1F5F9;padding:12px 0}
 .game-card:first-of-type{border-top:none}
 .game-card b{font-size:14px}.game-card small{font-size:11px;color:#64748B;display:block;margin-top:2px}
-.game-card p{font-size:12px;color:#475569;margin:6px 0}
+.game-card p{font-size:12px;color:#475569;margin:6px 0;overflow-wrap:anywhere}
 .badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:900}
 .badge-active{background:#DCFCE7;color:#166534}.badge-inactive{background:#FEE2E2;color:#991B1B}
 .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .reward{font-size:13px;font-weight:900;color:#D97706;text-align:right;white-space:nowrap}
+button:disabled{opacity:.6;cursor:not-allowed}
 </style>
 </head>
 <body>
 <div class="top"><div class="logo">GOLD<span>PLAY</span></div><a href="dashboard.html" class="btn-home">Home</a></div>
+
 <div class="wrap">
 <div class="page-title">Games Management</div>
 <p class="page-sub">Create, Manage And Control Platform Games And Rewards</p>
@@ -75,7 +78,7 @@ textarea{resize:vertical;min-height:60px}
 <input id="gameImage" placeholder="https://...">
 <label>Game Link (Optional)</label>
 <input id="gameLink" placeholder="https://...">
-<button class="btn-orange" onclick="addGame()">Add Game</button>
+<button class="btn-orange" id="addGameBtn" onclick="addGame()">Add Game</button>
 </div>
 
 <div class="card">
@@ -88,66 +91,287 @@ textarea{resize:vertical;min-height:60px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
-<script>
-let allGames = [];
-auth.onAuthStateChanged(async (user)=>{ if(!user){ window.location.href="index.html"; return; } loadGames(); });
 
-async function loadGames(){
-  const snap = await db.collection("games").get().catch(()=>null);
-  allGames = []; if(snap) snap.forEach(doc=>{ allGames.push({id:doc.id, ...doc.data()}); });
-  let active=0, inactive=0;
-  allGames.forEach(g=>{ if(g.isActive!==false) active++; else inactive++; });
-  document.getElementById("totalGames").innerText = allGames.length;
-  document.getElementById("activeGames").innerText = active;
-  document.getElementById("inactiveGames").innerText = inactive;
-  renderGames();
+<script>
+"use strict";
+
+let allGames = [];
+let pageReady = false;
+
+const $ = id => document.getElementById(id);
+
+function showMessage(message) {
+  alert(message);
 }
-function renderGames(){
-  const list = document.getElementById("gameList");
-  if(allGames.length===0){ list.innerHTML="<p style='text-align:center;color:#64748B'>No Games Found. Add Your First Game Above.</p>"; return; }
-  let html="";
-  allGames.forEach(g=>{
-    const isActive = g.isActive!==false;
-    html += `<div class="game-card">
-    <div style="display:flex;justify-content:space-between;gap:8px"><div><b>${g.title||"Game"}</b><small>Type: ${g.type||"spin"} | Created: ${g.createdAt && g.createdAt.toDate ? g.createdAt.toDate().toLocaleDateString() : "-"}</small><span class="badge ${isActive?'badge-active':'badge-inactive'}">${isActive?'ENABLED':'DISABLED'}</span></div>
-    <div class="reward">Up To ${g.reward||g.maxReward||0} Coins</div></div>
-    <p>${g.description||""}</p>
-    <div class="actions">
-    <button class="${isActive?'btn-grey':'btn-green'}" onclick="toggleGame('${g.id}', ${isActive})">${isActive?'Disable':'Enable'}</button>
-    <button class="btn-orange" onclick="editGame('${g.id}', ${g.reward||g.maxReward||0})">Edit Reward</button>
-    <button class="btn-red" onclick="removeGame('${g.id}')">Remove Game</button>
-    <a href="game-history.html" class="btn-grey" style="text-decoration:none;padding:7px 10px">History</a>
-    </div></div>`;
+
+function makeElement(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = String(text);
+  return el;
+}
+
+function validOptionalUrl(value, label) {
+  if (!value) return true;
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      throw new Error("Invalid protocol");
+    }
+    return true;
+  } catch (_) {
+    showMessage(label + " must be a valid HTTP or HTTPS URL.");
+    return false;
+  }
+}
+
+function validateReward(value) {
+  const reward = Number(value);
+  if (!Number.isSafeInteger(reward) || reward < 0 || reward > 1000000000) {
+    showMessage("Reward must be a whole number between 0 and 1,000,000,000.");
+    return null;
+  }
+  return reward;
+}
+
+function updateStats() {
+  const active = allGames.filter(g => g.isActive !== false).length;
+  $("totalGames").textContent = allGames.length;
+  $("activeGames").textContent = active;
+  $("inactiveGames").textContent = allGames.length - active;
+}
+
+async function loadGames() {
+  const list = $("gameList");
+  list.textContent = "Loading games...";
+
+  try {
+    const snap = await db.collection("games").get();
+    allGames = [];
+
+    snap.forEach(doc => {
+      allGames.push({ id: doc.id, ...doc.data() });
+    });
+
+    allGames.sort((a, b) => {
+      const at = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+      const bt = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+      return bt - at;
+    });
+
+    updateStats();
+    renderGames();
+  } catch (error) {
+    console.error("Games loading failed:", error);
+    list.textContent = "Unable to load games. Please refresh and try again.";
+  }
+}
+
+function renderGames() {
+  const list = $("gameList");
+  list.replaceChildren();
+
+  if (allGames.length === 0) {
+    const empty = makeElement("p", "", "No Games Found. Add Your First Game Above.");
+    empty.style.textAlign = "center";
+    empty.style.color = "#64748B";
+    list.appendChild(empty);
+    return;
+  }
+
+  allGames.forEach(game => {
+    const active = game.isActive !== false;
+    const card = makeElement("div", "game-card");
+
+    const top = makeElement("div");
+    top.style.display = "flex";
+    top.style.justifyContent = "space-between";
+    top.style.gap = "8px";
+
+    const details = makeElement("div");
+    details.appendChild(makeElement("b", "", game.title || "Game"));
+
+    let created = "-";
+    if (game.createdAt && game.createdAt.toDate) {
+      created = game.createdAt.toDate().toLocaleDateString();
+    }
+
+    details.appendChild(makeElement(
+      "small",
+      "",
+      "Type: " + (game.type || "spin") + " | Created: " + created
+    ));
+
+    details.appendChild(makeElement(
+      "span",
+      "badge " + (active ? "badge-active" : "badge-inactive"),
+      active ? "ENABLED" : "DISABLED"
+    ));
+
+    const reward = Number(game.reward ?? game.maxReward ?? 0);
+    const rewardBox = makeElement(
+      "div",
+      "reward",
+      "Up To " + (Number.isFinite(reward) ? reward : 0) + " Coins"
+    );
+
+    top.append(details, rewardBox);
+    card.appendChild(top);
+
+    if (game.description) {
+      card.appendChild(makeElement("p", "", game.description));
+    }
+
+    const actions = makeElement("div", "actions");
+
+    const toggle = makeElement(
+      "button",
+      active ? "btn-grey" : "btn-green",
+      active ? "Disable" : "Enable"
+    );
+    toggle.type = "button";
+    toggle.addEventListener("click", () => toggleGame(game.id, active));
+
+    const edit = makeElement("button", "btn-orange", "Edit Reward");
+    edit.type = "button";
+    edit.style.width = "auto";
+    edit.style.marginTop = "0";
+    edit.addEventListener("click", () => editGame(game.id, reward));
+
+    const remove = makeElement("button", "btn-red", "Remove Game");
+    remove.type = "button";
+    remove.addEventListener("click", () => removeGame(game.id));
+
+    const history = makeElement("a", "btn-grey", "History");
+    history.href = "game-history.html";
+    history.style.textDecoration = "none";
+    history.style.padding = "7px 10px";
+
+    actions.append(toggle, edit, remove, history);
+    card.appendChild(actions);
+    list.appendChild(card);
   });
-  list.innerHTML = html;
 }
-async function addGame(){
-  const title = document.getElementById("gameTitle").value.trim();
-  const desc = document.getElementById("gameDesc").value.trim();
-  const type = document.getElementById("gameType").value;
-  const reward = parseInt(document.getElementById("gameReward").value);
-  const image = document.getElementById("gameImage").value.trim();
-  const link = document.getElementById("gameLink").value.trim();
-  if(!title || isNaN(reward)){ alert("Please Enter Game Title and Reward Coins"); return; }
-  await db.collection("games").add({title: title, description: desc, type: type, reward: reward, maxReward: reward, image: image, link: link, isActive: true, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-  document.getElementById("gameTitle").value=""; document.getElementById("gameDesc").value=""; document.getElementById("gameReward").value=""; document.getElementById("gameImage").value=""; document.getElementById("gameLink").value="";
-  alert("Game Added Successfully!"); loadGames();
+
+async function addGame() {
+  if (!pageReady) return;
+
+  const title = $("gameTitle").value.trim();
+  const description = $("gameDesc").value.trim();
+  const type = $("gameType").value;
+  const reward = validateReward($("gameReward").value);
+  const image = $("gameImage").value.trim();
+  const link = $("gameLink").value.trim();
+
+  if (!title) {
+    showMessage("Please enter a Game Title.");
+    return;
+  }
+
+  if (reward === null) return;
+  if (!validOptionalUrl(image, "Game Image Link")) return;
+  if (!validOptionalUrl(link, "Game Link")) return;
+
+  const button = $("addGameBtn");
+  button.disabled = true;
+
+  try {
+    await db.collection("games").add({
+      title,
+      description,
+      type,
+      reward,
+      maxReward: reward,
+      image,
+      link,
+      isActive: true,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    $("gameTitle").value = "";
+    $("gameDesc").value = "";
+    $("gameReward").value = "";
+    $("gameImage").value = "";
+    $("gameLink").value = "";
+
+    showMessage("Game Added Successfully!");
+    await loadGames();
+  } catch (error) {
+    console.error("Add game failed:", error);
+    showMessage("Unable to add game. Check your connection and permissions.");
+  } finally {
+    button.disabled = false;
+  }
 }
-async function toggleGame(id, isActive){
-  await db.collection("games").doc(id).update({isActive: !isActive});
-  loadGames();
+
+async function toggleGame(id, isActive) {
+  if (!pageReady) return;
+
+  try {
+    await db.collection("games").doc(id).update({
+      isActive: !isActive,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await loadGames();
+  } catch (error) {
+    console.error("Toggle game failed:", error);
+    showMessage("Unable to change game status.");
+  }
 }
-async function editGame(id, oldReward){
-  const v = prompt("Enter New Max Reward Coins:", oldReward); if(v===null) return;
-  const n = parseInt(v); if(isNaN(n)){ alert("Please Enter Valid Number"); return; }
-  await db.collection("games").doc(id).update({reward: n, maxReward: n});
-  loadGames();
+
+async function editGame(id, oldReward) {
+  if (!pageReady) return;
+
+  const value = prompt("Enter New Max Reward Coins:", oldReward);
+  if (value === null) return;
+
+  const reward = validateReward(value);
+  if (reward === null) return;
+
+  try {
+    await db.collection("games").doc(id).update({
+      reward,
+      maxReward: reward,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await loadGames();
+    showMessage("Game reward updated successfully.");
+  } catch (error) {
+    console.error("Edit game failed:", error);
+    showMessage("Unable to update game reward.");
+  }
 }
-async function removeGame(id){
-  if(!confirm("Do you want to remove this game? This cannot be undone.")) return;
-  await db.collection("games").doc(id).delete();
-  loadGames();
+
+async function removeGame(id) {
+  if (!pageReady) return;
+
+  if (!confirm("Do you want to remove this game? This cannot be undone.")) {
+    return;
+  }
+
+  try {
+    await db.collection("games").doc(id).delete();
+    await loadGames();
+    showMessage("Game removed successfully.");
+  } catch (error) {
+    console.error("Remove game failed:", error);
+    showMessage("Unable to remove game.");
+  }
 }
+
+async function initializeGamesPage() {
+  const authorized = await checkAdmin();
+  if (!authorized) return;
+
+  pageReady = true;
+  await loadGames();
+}
+
+initializeGamesPage().catch(error => {
+  console.error("Games page initialization failed:", error);
+  showMessage("Admin verification or page initialization failed. Please login again.");
+});
 </script>
 </body>
-  </html>
+</html>
